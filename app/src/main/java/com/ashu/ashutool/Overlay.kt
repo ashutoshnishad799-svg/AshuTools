@@ -569,7 +569,6 @@ class GameSidebar(private val ctx: Context) {
         Monitor.boost = false
         closing = false
         dragging = false
-        Palette.forceDark = false
         overlay.remove()
     }
 
@@ -577,8 +576,6 @@ class GameSidebar(private val ctx: Context) {
         if (!alive || expanded) return
         expanded = true
         open = false
-        // On a light theme the game panel is black
-        if (!Palette.cur.dark) Palette.forceDark = true
         Monitor.boost = true
         Monitor.kick(ctx)
         overlay.show(panelParams(), { closePanel() }) { Content() }
@@ -592,7 +589,6 @@ class GameSidebar(private val ctx: Context) {
         handler.postDelayed({
             closing = false
             Monitor.boost = false
-            Palette.forceDark = false
             if (!alive) return@postDelayed
             expanded = false
             showHandle()
@@ -683,10 +679,22 @@ class GameSidebar(private val ctx: Context) {
         ) { PanelCard() }
     }
 
+    /**
+     * The look of the game panel. It is always dark: on a light theme the panel uses the black look. Only the panel does.
+     * The rest of the app keeps its own theme, so opening the panel never changes it.
+     */
+    private val pPal: Pal
+        get() {
+            val c = Palette.cur
+            return if (c.dark) c else if (Palette.simple) Palette.themes[Palette.themes.size - 2] else Palette.themes[Palette.PURE_BLACK]
+        }
+    private val pHi: Color get() = pPal.textHi
+    private val pLo: Color get() = pPal.textLo
+
     @Composable
     private fun PanelCard() {
         val s by Monitor.snap.collectAsState()
-        val pal = Palette.cur
+        val pal = pPal
         val shape = RoundedCornerShape(20.dp)
         val am = remember { ctx.getSystemService(AudioManager::class.java) }
         var vol by remember { mutableFloatStateOf(am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
@@ -710,6 +718,7 @@ class GameSidebar(private val ctx: Context) {
         val accent = pal.accent
         Column(
             Modifier.fillMaxSize().padding(8.dp).clip(shape)
+                .background(pal.bg1.copy(alpha = 0.60f))
                 .then(Glassy.fill(pal, 0.24f))
                 .border(1.dp, Glassy.stroke(pal), shape)
                 .verticalScroll(rememberScrollState())
@@ -720,16 +729,16 @@ class GameSidebar(private val ctx: Context) {
                 AppIcon(pkg, 30.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(label, color = TextHi, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, color = pHi, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         "Game tools  \u00B7  " + when (GameUi.profile) { 1 -> "Performance"; 2 -> "Saver"; else -> "Standard" },
-                        color = TextLo, fontSize = 10.sp
+                        color = pLo, fontSize = 10.sp
                     )
                 }
                 Box(
-                    Modifier.bounceClick { closePanel() }.size(32.dp).clip(RoundedCornerShape(10.dp)).background(TextHi.copy(alpha = 0.10f)),
+                    Modifier.bounceClick { closePanel() }.size(32.dp).clip(RoundedCornerShape(10.dp)).background(pHi.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center
-                ) { Icon(Icons.Outlined.Close, "Close", tint = TextHi, modifier = Modifier.size(18.dp)) }
+                ) { Icon(Icons.Outlined.Close, "Close", tint = pHi, modifier = Modifier.size(18.dp)) }
             }
             // Live numbers, each with its icon. Heat and a low battery turn red.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -744,7 +753,7 @@ class GameSidebar(private val ctx: Context) {
             PanelLabel("PROFILE")
             // Performance profile
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(TextHi.copy(alpha = 0.08f)).padding(3.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(pHi.copy(alpha = 0.08f)).padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Seg("Standard", GameUi.profile == 0, Modifier.weight(1f)) { io.launch { GameMode.setProfile(ctx, 0) } }
@@ -828,7 +837,7 @@ class GameSidebar(private val ctx: Context) {
             }
             Text(
                 "${Credits.APP}  \u00B7  ${Credits.AUTHOR}  \u00B7  ${Credits.TELEGRAM}",
-                color = TextLo, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                color = pLo, fontSize = 9.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -839,11 +848,11 @@ class GameSidebar(private val ctx: Context) {
         val shape = RoundedCornerShape(13.dp)
         Box(
             modifier.bounceClick(onClick = onClick).clip(shape)
-                .then(if (selected) Modifier.background(Palette.cur.primary.h()) else Modifier),
+                .then(if (selected) Modifier.background(pPal.primary.h()) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                label, color = if (selected) Ink else TextHi, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                label, color = if (selected) Ink else pHi, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 modifier = Modifier.padding(vertical = 8.dp)
             )
         }
@@ -853,12 +862,12 @@ class GameSidebar(private val ctx: Context) {
     @Composable
     private fun MiniTool(icon: ImageVector?, glyph: String?, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
         val shape = RoundedCornerShape(12.dp)
-        val ink = if (on) Ink else TextHi
+        val ink = if (on) Ink else pHi
         Column(
             modifier.bounceClick(onClick = onClick).clip(shape)
                 .then(
-                    if (on) Modifier.background(Palette.cur.primary.d())
-                    else Modifier.background(TextHi.copy(alpha = 0.09f)).border(1.dp, TextHi.copy(alpha = 0.08f), shape)
+                    if (on) Modifier.background(pPal.primary.d())
+                    else Modifier.background(pHi.copy(alpha = 0.09f)).border(1.dp, pHi.copy(alpha = 0.08f), shape)
                 )
                 .padding(vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -878,29 +887,29 @@ class GameSidebar(private val ctx: Context) {
     @Composable
     private fun Stat(icon: ImageVector, label: String, value: String, modifier: Modifier, tint: Color) {
         Column(
-            modifier.clip(RoundedCornerShape(10.dp)).background(TextHi.copy(alpha = 0.08f)).padding(vertical = 6.dp),
+            modifier.clip(RoundedCornerShape(10.dp)).background(pHi.copy(alpha = 0.08f)).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(icon, label, tint = tint, modifier = Modifier.size(14.dp))
-            Text(value, color = TextHi, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(label, color = TextLo, fontSize = 9.sp)
+            Text(value, color = pHi, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(label, color = pLo, fontSize = 9.sp)
         }
     }
 
     /** A small heading over a group of tools in the panel. */
     @Composable
     private fun PanelLabel(text: String) {
-        Text(text, color = TextLo, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, top = 2.dp))
+        Text(text, color = pLo, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, top = 2.dp))
     }
 
     @Composable
     private fun SliderRow(icon: ImageVector, label: String, value: Float, lo: Float, hi: Float, accent: Color, onChange: (Float) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, label, tint = TextLo, modifier = Modifier.size(20.dp))
+            Icon(icon, label, tint = pLo, modifier = Modifier.size(20.dp))
             Slider(
                 value = value.coerceIn(lo, hi), onValueChange = onChange, valueRange = lo..hi,
                 modifier = Modifier.weight(1f).padding(start = 8.dp),
-                colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = TextHi.copy(alpha = 0.18f))
+                colors = SliderDefaults.colors(thumbColor = accent, activeTrackColor = accent, inactiveTrackColor = pHi.copy(alpha = 0.18f))
             )
         }
     }

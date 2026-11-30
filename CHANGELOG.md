@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.2.2
+- **Fix:** opening the game panel no longer turns the whole app black. Only the panel is dark on a light theme, the rest of the app keeps its theme.
+- The game panel is more solid, so what is behind it no longer shows through the text.
+
 ## 4.2.1 - simple mode, a new game bar, instant lock question
 - **Simple mode** (Settings, Appearance): no colours at all. Flat grey cards, plain icons, pure black or white. It follows dark or light, and the game panel and the island follow it.
 - **Calmer icons.** The glossy gradient icons are now flat tiles with one colour and a thin rim.

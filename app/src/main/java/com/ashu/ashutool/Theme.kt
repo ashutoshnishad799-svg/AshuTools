@@ -65,9 +65,6 @@ object Palette {
     /** Simple mode: no colours. Flat cards, plain icons, black and white with grey. Follows dark or light. */
     var simple by mutableStateOf(false)
 
-    /** Set while the game panel is open on a light theme, so the panel is black. */
-    var forceDark by mutableStateOf(false)
-
     /** Glass strength multiplier, 0.6 to 1.6 */
     var glass by mutableFloatStateOf(1f)
 
@@ -152,9 +149,8 @@ object Palette {
     /** Following the system: pure black in dark mode and pure white in light mode. The other themes stay in the list to pick. */
     val cur: Pal get() {
         val picked = if (auto) themes[if (systemDark) PURE_BLACK else PURE_WHITE] else themes[mode.coerceIn(0, themes.size - 1)]
-        val dark = forceDark || picked.dark
-        if (simple) return if (dark) themes[themes.size - 2] else themes[themes.size - 1]
-        return if (forceDark) themes[PURE_BLACK] else picked
+        if (simple) return if (picked.dark) themes[themes.size - 2] else themes[themes.size - 1]
+        return picked
     }
 
     fun load(ctx: Context) {
