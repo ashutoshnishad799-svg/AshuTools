@@ -94,20 +94,22 @@ import kotlin.math.sin
 
 // The Island tab: a live picture of the island, the switch, the light edge, the size and place, the motion, and what it shows.
 
-/** The island switch on the Home page. */
+/** The island switch on the Home page. Switching it on asks first, see [IslandWarning]. */
 @Composable
 fun IslandHomeCard() {
     val ctx = LocalContext.current
-    var on by remember { mutableStateOf(IslandCfg.on) }
+    var on by remember { mutableStateOf(IslandSwitch.isOn(ctx)) }
+    var ask by remember { mutableStateOf(false) }
     SwitchRow(
         Icons.Outlined.BlurOn, GViolet, "Dynamic Island",
-        "Calls, music, charging, recording and messages at the top of the screen. Everything is in the Island tab.", on
+        "Calls, music, charging, recording and messages at the top of the screen. Off by default. Everything is in the Island tab.", on
     ) { v ->
-        on = v
-        IslandCfg.putBool(ctx, "isl_on", v)
-        AshuAccessibility.instance?.islandRefresh()
-        CallNames.set(ctx, CallNames.wanted(ctx))
+        if (v) ask = true else { on = false; IslandSwitch.set(ctx, false) }
     }
+    if (ask) IslandWarning(
+        onConfirm = { ask = false; on = true; IslandSwitch.set(ctx, true) },
+        onDismiss = { ask = false }
+    )
 }
 
 private val HeroNames = listOf("Idle", "Music", "On call", "Charging")
@@ -222,11 +224,7 @@ private fun ISlide(label: String, key: String, def: Int, lo: Int, hi: Int, unit:
     var v by remember { mutableFloatStateOf(LockStore.int(ctx, key, def).toFloat()) }
     Glass {
         SectionTitle(label, "${v.toInt()}$unit")
-        Slider(
-            value = v, onValueChange = { v = it }, valueRange = lo.toFloat()..hi.toFloat(),
-            onValueChangeFinished = { IslandCfg.putInt(ctx, key, v.toInt()); changed(key) },
-            colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent, inactiveTrackColor = Tint.copy(alpha = 0.15f))
-        )
+        StepSlider(v, lo.toFloat(), hi.toFloat(), { v = it }, { IslandCfg.putInt(ctx, key, v.toInt()); changed(key) })
     }
 }
 
@@ -255,7 +253,8 @@ fun IslandPage() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { IslandCfg.load(ctx) }
-    var on by remember { mutableStateOf(LockStore.bool(ctx, "isl_on", true)) }
+    var on by remember { mutableStateOf(IslandSwitch.isOn(ctx)) }
+    var ask by remember { mutableStateOf(false) }
     var edge by remember { mutableIntStateOf(LockStore.int(ctx, "isl_edge", 2).coerceIn(0, 4)) }
     var edgePower by remember { mutableFloatStateOf(LockStore.int(ctx, "isl_edge_pwr", 55).toFloat()) }
     var feel by remember { mutableIntStateOf(LockStore.int(ctx, "isl_feel", 0).coerceIn(0, 2)) }
@@ -274,7 +273,7 @@ fun IslandPage() {
     }
     Page("Island", "Calls, music and more at the top", GViolet, Icons.Outlined.BlurOn) {
         item { IslandHero(on, edge, edgePower) }
-        if (!service) item {
+        if (on && !service) item {
             Glass {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Warning, null, tint = Danger, modifier = Modifier.size(20.dp))
@@ -293,11 +292,35 @@ fun IslandPage() {
         item {
             SwitchRow(
                 Icons.Outlined.PowerSettingsNew, GViolet, "Dynamic Island",
-                if (on) "The island is on" else "Switch on to show the island", on
+                if (on) "The island is on. Switch it off and it stops completely." else "Off. Switching it on asks first, because it can use more RAM and warm the phone.", on
             ) { v ->
-                on = v
-                IslandCfg.putBool(ctx, "isl_on", v)
-                changed("isl_on")
+                if (v) ask = true else { on = false; IslandSwitch.set(ctx, false) }
+            }
+        }
+        item {
+            var auto by remember { mutableStateOf(LockStore.bool(ctx, "use_a11y", true)) }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SwitchRow(
+                    Icons.Outlined.Bolt, GFire, "Start accessibility by itself",
+                    if (auto) "Ashutool turns the accessibility service on when something needs it, and again if the phone drops it."
+                    else "Off: Ashutool never turns accessibility on by itself. The island and the instant lock wait until you turn it on.", auto
+                ) { v ->
+                    auto = v
+                    LockStore.setBool(ctx, "use_a11y", v)
+                    Thread {
+                        if (v) { if (Root.isGranted()) Root.ensureA11y(ctx); Watchdog.syncFlags(ctx) } else Root.a11yOff(ctx)
+                    }.start()
+                }
+                if (service) Glass {
+                    GlassButton(Icons.Outlined.PowerSettingsNew, "Turn accessibility off now") {
+                        auto = false
+                        scope.launch {
+                            withContext(Dispatchers.IO) { Root.a11yOff(ctx) }
+                            toast(ctx, "Accessibility is off")
+                        }
+                    }
+                    Hint("This also stops Ashutool from turning it on again by itself. The island, the instant lock and the dialer shortcuts wait until you turn it on.")
+                }
             }
         }
         item {
@@ -312,11 +335,7 @@ fun IslandPage() {
                     }
                 }
                 Text("Strength", color = TextLo, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
-                Slider(
-                    value = edgePower, onValueChange = { edgePower = it }, valueRange = 0f..100f,
-                    onValueChangeFinished = { IslandCfg.putInt(ctx, "isl_edge_pwr", edgePower.toInt()) },
-                    colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent, inactiveTrackColor = Tint.copy(alpha = 0.15f))
-                )
+                StepSlider(edgePower, 0f, 100f, { edgePower = it }, { IslandCfg.putInt(ctx, "isl_edge_pwr", edgePower.toInt()) })
             }
         }
         item {
@@ -333,7 +352,7 @@ fun IslandPage() {
             }
         }
         item { SectionTitle("Size and place") }
-        item { ISlide("Width", "isl_w", 120, 80, 220, " dp", changed) }
+        item { ISlide("Width", "isl_w", 120, 50, 220, " dp", changed) }
         item { ISlide("Height", "isl_h", 34, 24, 52, " dp", changed) }
         item { ISlide("Down from the top", "isl_top", 10, 0, 120, " dp", changed) }
         item { ISlide("Left and right", "isl_x", 0, -160, 160, " dp", changed) }
@@ -345,6 +364,8 @@ fun IslandPage() {
         item { ISwitch("isl_rec", true, Icons.Outlined.Videocam, GRed, "Recording", "A running screen recording, with Stop", changed) }
         item { ISwitch("isl_ringer", true, Icons.Outlined.Vibration, GFire, "Sound mode", "Ring, vibrate or silent", changed) }
         item { ISwitch("isl_notif", true, Icons.Outlined.Notifications, GBlue, "Messages", "A short card for each new notification", changed) }
+        item { ISwitch("isl_sms", true, Icons.Outlined.Notifications, GBlue, "SMS and chat messages from the island", "Messages come out of the island first, and stay in the notifications as usual. Off: messages are left to the phone.", changed) }
+        item { ISwitch("isl_call_only", false, Icons.Outlined.Call, GGreen, "Calls only in the island", "The phone's own call screen stays away while a call rings. The call comes out of the island, where you answer or decline. Press and hold the island to open the call screen.", changed) }
         item { ISwitch("isl_notif_text", true, Icons.Outlined.Visibility, GViolet, "Show the message text", "Off shows only the name of the app", changed) }
         item { SectionTitle("Behaviour") }
         item { ISlide("Closes after", "isl_hold", 3, 0, 30, " s", changed) }
@@ -369,4 +390,8 @@ fun IslandPage() {
         }
         item { CreditFooter() }
     }
+    if (ask) IslandWarning(
+        onConfirm = { ask = false; on = true; IslandSwitch.set(ctx, true) },
+        onDismiss = { ask = false }
+    )
 }

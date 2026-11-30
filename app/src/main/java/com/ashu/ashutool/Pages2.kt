@@ -82,6 +82,7 @@ fun ManagerPage() {
     var open by remember { mutableStateOf<String?>(null) }
     var removed by remember { mutableStateOf(Apps.removedApps(ctx)) }
     var confirm by remember { mutableStateOf<Triple<String, String, () -> Boolean>?>(null) }
+    var whyNot by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     val shown = remember(apps, query, filter) {
         (apps ?: emptyList()).filter {
@@ -113,13 +114,29 @@ fun ManagerPage() {
                         Column(Modifier.weight(1f)) {
                             Text(label, color = TextHi, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(pkg, color = TextLo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            whyNot[pkg]?.let { Text(it, color = Danger, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp)) }
                         }
-                        GlassButton(Icons.Outlined.Restore, "Restore") {
-                            scope.launch {
-                                val r = withContext(Dispatchers.IO) { Apps.restore(ctx, pkg) }
-                                toast(ctx, if (r) "$label restored" else "Could not restore")
-                                removed = Apps.removedApps(ctx)
-                                apps = withContext(Dispatchers.IO) { Apps.load(ctx) }
+                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            GlassButton(Icons.Outlined.Restore, "Restore") {
+                                scope.launch {
+                                    val why = withContext(Dispatchers.IO) { Apps.restoreWhy(ctx, pkg) }
+                                    if (why.isEmpty()) {
+                                        whyNot = whyNot - pkg
+                                        toast(ctx, "$label restored")
+                                    } else {
+                                        whyNot = whyNot + (pkg to why)
+                                        toast(ctx, "Could not restore")
+                                    }
+                                    removed = Apps.removedApps(ctx)
+                                    apps = withContext(Dispatchers.IO) { Apps.load(ctx) }
+                                }
+                            }
+                            if (whyNot.containsKey(pkg)) GlassButton(Icons.Outlined.Delete, "Forget", Danger) {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { Apps.forget(ctx, pkg) }
+                                    whyNot = whyNot - pkg
+                                    removed = Apps.removedApps(ctx)
+                                }
                             }
                         }
                     }
@@ -157,7 +174,7 @@ fun ManagerPage() {
                                 if (app.guarded) toast(ctx, "This app is protected")
                                 else confirm = Triple(
                                     "Remove app",
-                                    "Remove ${app.name} for the current user? The APK stays on the system, so you can restore it from the Removed tab.",
+                                    "Remove ${app.name} for the current user? A copy of the app is saved first, so you can restore it from the Removed tab.",
                                     { Apps.uninstall(ctx, app.pkg) }
                                 )
                             }

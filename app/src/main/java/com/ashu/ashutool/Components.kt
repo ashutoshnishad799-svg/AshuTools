@@ -114,7 +114,9 @@ fun Glass(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(radius)
+    // One calm corner for every card: big bubbly corners look like a toy, a smaller one looks like a tool
+    val corner = if (radius > 20.dp) 20.dp else radius
+    val shape = RoundedCornerShape(corner)
     val pal = Palette.cur
     val k = Palette.glass
     val base = if (onClick != null) modifier.bounceClick(onClick = onClick) else modifier
@@ -130,7 +132,7 @@ fun Glass(
                         )
                     )
                     // A thin bright line along the top edge, like light catching the rim of glass
-                    val r = radius.toPx()
+                    val r = corner.toPx()
                     drawLine(
                         Color.White.copy(alpha = if (pal.dark) 0.30f else 0.80f),
                         Offset(r, 0.7f), Offset(size.width - r, 0.7f), 1.2f
@@ -149,7 +151,7 @@ fun Glass(
 
 @Composable
 fun GradIcon(icon: ImageVector, grad: Grad, size: Dp = 40.dp) {
-    val shape = RoundedCornerShape(size * 0.30f)
+    val shape = RoundedCornerShape(size * 0.26f)
     Box(
         Modifier.size(size).clip(shape)
             .background(Brush.linearGradient(listOf(grad.a.copy(alpha = 0.20f), grad.b.copy(alpha = 0.08f))))
@@ -196,7 +198,7 @@ fun Page(
                 Spacer(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(title, color = TextHi, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                Text(title, color = TextHi, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text(sub, color = TextLo, fontSize = 12.sp)
             }
             if (action != null) {
@@ -395,7 +397,7 @@ fun InfoRow(label: String, value: String) {
 
 @Composable
 fun Chip(text: String, selected: Boolean, grad: Grad = GTeal, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(12.dp)
     Box(
         Modifier.bounceClick(onClick = onClick).clip(shape)
             .then(if (selected) Modifier.background(grad.h()) else Modifier.background(Surf2).border(1.dp, Line, shape))
@@ -408,9 +410,8 @@ fun Chip(text: String, selected: Boolean, grad: Grad = GTeal, onClick: () -> Uni
 @Composable
 fun GradButton(text: String, grad: Grad = GTeal, icon: ImageVector? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        modifier.bounceClick(onClick = onClick).clip(RoundedCornerShape(20.dp)).background(grad.h())
-            .drawBehind { drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.28f), Color.Transparent), endY = size.height * 0.6f)) }
-            .padding(horizontal = 20.dp, vertical = 13.dp),
+        modifier.bounceClick(onClick = onClick).clip(RoundedCornerShape(14.dp)).background(grad.h())
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -424,7 +425,7 @@ fun GradButton(text: String, grad: Grad = GTeal, icon: ImageVector? = null, modi
 
 @Composable
 fun GlassButton(icon: ImageVector, text: String, tint: Color = Accent, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(12.dp)
     Row(
         Modifier.bounceClick(onClick = onClick).clip(shape).background(Surf2).border(1.dp, Line, shape)
             .padding(horizontal = 14.dp, vertical = 8.dp),

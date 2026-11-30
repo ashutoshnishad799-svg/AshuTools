@@ -180,8 +180,10 @@ private fun GamesMain(open: (String) -> Unit) {
             val last = Fg.pkg
             val shown = t >= 0 && svc?.barShown() == true
             val err = (svc?.barError() ?: "").ifEmpty { GameDiag.error }
+            // Only apps that look like games are offered here. Any other app is added with Add or remove.
             val recent = Fg.recent().filter {
-                it != ctx.packageName && it !in games && it != "com.android.systemui" && it !in Safety.homePkgs(ctx) && Safety.validPkg(it)
+                it != ctx.packageName && it !in games && it != "com.android.systemui" && it !in Safety.homePkgs(ctx) && Safety.validPkg(it) &&
+                    looksLikeGame(ctx, it)
             }.take(4)
             Glass {
                 Text("Game bar check", color = TextHi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -217,7 +219,7 @@ private fun GamesMain(open: (String) -> Unit) {
                 }
                 if (recent.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
-                    Text("Game not detected? Open it for a moment, come back here and mark it:", color = TextLo, fontSize = 12.sp)
+                    Text("Game not detected? Open it for a moment, come back here and mark it. Only apps that look like games are listed, use Add or remove for any other:", color = TextLo, fontSize = 12.sp)
                     recent.forEach { p ->
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             AppIcon(p, 32.dp)
@@ -308,11 +310,7 @@ private fun PrefSlider(label: String, key: String, def: Int, lo: Int, hi: Int, u
     var v by remember { mutableFloatStateOf(LockStore.int(ctx, key, def).toFloat()) }
     Glass {
         SectionTitle(label, "${v.toInt()}$unit")
-        Slider(
-            value = v, onValueChange = { v = it }, valueRange = lo.toFloat()..hi.toFloat(),
-            onValueChangeFinished = { LockStore.setInt(ctx, key, v.toInt()) },
-            colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent, inactiveTrackColor = Tint.copy(alpha = 0.15f))
-        )
+        StepSlider(v, lo.toFloat(), hi.toFloat(), { v = it }, { LockStore.setInt(ctx, key, v.toInt()) })
     }
 }
 
@@ -772,10 +770,8 @@ private fun AboutSub(back: () -> Unit) {
                 LicenseRow("Material icons", "Apache 2.0")
                 LicenseRow("Kotlin and kotlinx.coroutines", "Apache 2.0")
                 LicenseRow("libsu by topjohnwu", "Apache 2.0")
-                LicenseRow("Smart Island by Animesh Gupta (agupta07505), the idea of the Dynamic Island", "GPL 3.0")
             }
         }
-        item { IslandCreditCard() }
         item {
             Glass {
                 Text("Help and bug reports", color = TextHi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -808,4 +804,41 @@ private fun AboutSub(back: () -> Unit) {
         item { Glass { Hint("${Credits.APP} covers CPU, memory, battery, charging, thermal, app control, lock, hide, network, games, calls and more, all with root.") } }
         item { CreditFooter() }
     }
+}
+
+
+/** Package names and prefixes of well known games and game makers. */
+private val GAME_HINTS = listOf(
+    "com.activision", "com.tencent.ig", "com.tencent.tmgp", "com.pubg", "com.krafton", "com.supercell", "com.garena", "com.dts.freefire",
+    "com.miHoYo", "com.mihoyo", "com.HoYoverse", "com.riotgames", "com.ea.", "com.gameloft", "com.king.", "com.roblox", "com.mojang",
+    "com.epicgames", "com.nianticlabs", "com.netease", "com.proximabeta", "com.levelinfinite", "com.vng", "com.innersloth", "com.kiloo",
+    "com.imangi", "com.halfbrick", "com.rovio", "com.zynga", "com.playrix", "com.unity3d", "com.mobile.legends", "com.mobilelegends",
+    "com.ubisoft", "com.sega", "com.bandainamco", "com.square_enix", "com.nexon", "com.devsisters", "com.miniclip", "com.outfit7",
+    "jp.konami", "com.firsttouchgames", "com.scopely", "com.codemasters", "com.cyou", "com.lilithgame", "com.mihoyo", "com.hypergryph",
+    "com.camouflaj", "com.moonton", "com.tencent.lolm", "com.carxtech", "com.fungames", "com.voodoo", "com.ketchapp", "com.playgendary"
+)
+
+private val NOT_GAMES = listOf(
+    "com.google.", "com.android.", "com.anthropic", "com.instagram", "com.whatsapp", "com.facebook", "com.snapchat", "org.telegram",
+    "com.twitter", "com.x.", "com.linkedin", "com.reddit", "com.pinterest", "com.spotify", "com.netflix", "com.amazon", "in.amazon",
+    "com.microsoft", "com.samsung", "com.miui", "com.xiaomi", "com.oneplus", "com.oplus", "com.coloros", "com.motorola", "com.nothing",
+    "com.topjohnwu", "me.weishu", "io.github", "ru.zdevs", "com.mixplorer", "bin.mt", "com.termux", "org.mozilla", "com.brave", "com.opera"
+)
+
+/** True for an app that is a game, or very likely one. Used to keep the "Mark as game" list to games. */
+@Suppress("DEPRECATION")
+private fun looksLikeGame(ctx: android.content.Context, pkg: String): Boolean {
+    return try {
+        val ai = ctx.packageManager.getApplicationInfo(pkg, 0)
+        val system = (ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 &&
+            (ai.flags and android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0
+        if (system) return false
+        if (ai.category == android.content.pm.ApplicationInfo.CATEGORY_GAME) return true
+        if ((ai.flags and android.content.pm.ApplicationInfo.FLAG_IS_GAME) != 0) return true
+        if (GAME_HINTS.any { pkg.startsWith(it, ignoreCase = true) }) return true
+        if (NOT_GAMES.any { pkg.startsWith(it, ignoreCase = true) }) return false
+        if (ai.category != android.content.pm.ApplicationInfo.CATEGORY_UNDEFINED) return false
+        // No category given: the name decides
+        pkg.contains("game", ignoreCase = true) || pkg.contains("gaming", ignoreCase = true)
+    } catch (e: Exception) { false }
 }

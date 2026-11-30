@@ -20,6 +20,9 @@ object BatteryLog {
     private var file: File? = null
     private const val H = 3_600_000L
 
+    /** The longest stretch between two readings that still counts, so a pause of the app does not lose the drain in it. */
+    private const val GAP = 3 * 3_600_000L
+
     @Synchronized
     fun init(ctx: Context) {
         if (file != null) return
@@ -84,9 +87,29 @@ object BatteryLog {
         for (i in 1 until pts.size) {
             val a = pts[i - 1]
             val b = pts[i]
-            if (b.t >= cut && !a.chg && !b.chg && b.t - a.t <= 30 * 60_000L && a.level > b.level) d += a.level - b.level
+            if (b.t >= cut && !a.chg && !b.chg && b.t - a.t <= GAP && a.level > b.level) d += a.level - b.level
         }
         return d
+    }
+
+    /**
+     * Percent of the battery used in each of the last [hours] hours while unplugged, oldest first.
+     * The last value is the hour that is still running.
+     */
+    @Synchronized
+    fun hourly(hours: Int = 24): List<Float> {
+        val now = System.currentTimeMillis()
+        val cut = now - hours * H
+        val out = FloatArray(hours)
+        for (i in 1 until pts.size) {
+            val a = pts[i - 1]
+            val b = pts[i]
+            if (b.t >= cut && !a.chg && !b.chg && b.t - a.t <= GAP && a.level > b.level) {
+                val idx = ((b.t - cut) / H).toInt().coerceIn(0, hours - 1)
+                out[idx] += (a.level - b.level).toFloat()
+            }
+        }
+        return out.toList()
     }
 
     /** Average percent per hour while unplugged in the last 24 hours. */
@@ -98,7 +121,7 @@ object BatteryLog {
         for (i in 1 until pts.size) {
             val a = pts[i - 1]
             val b = pts[i]
-            if (b.t >= cut && !a.chg && !b.chg && b.t - a.t <= 30 * 60_000L) {
+            if (b.t >= cut && !a.chg && !b.chg && b.t - a.t <= GAP) {
                 ms += b.t - a.t
                 if (a.level > b.level) d += a.level - b.level
             }

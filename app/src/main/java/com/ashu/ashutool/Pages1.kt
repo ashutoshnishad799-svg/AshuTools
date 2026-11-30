@@ -11,7 +11,10 @@
 
 package com.ashu.ashutool
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -60,10 +63,21 @@ fun HomePage(root: Boolean?, go: (P) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
+            // The header: the mark, the name, and a live line with the state of the monitor and the version
+            val live = MonitorService.instance != null
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                GradIcon(Icons.Outlined.Bolt, GTeal, 50.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    GradText("Ashutool", GTeal, 32.sp)
-                    Text("Your phone right now", color = TextLo, fontSize = 13.sp)
+                    GradText("Ashutool", GTeal, 28.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (live) GGreen.a else Danger))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            (if (live) "Monitor live" else "Monitor stopped") + "  \u00B7  Advanced toolkit  \u00B7  v${BuildConfig.VERSION_NAME}",
+                            color = TextLo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 RootChip(root)
             }

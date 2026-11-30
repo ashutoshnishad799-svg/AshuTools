@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.OpenInBrowser
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Speaker
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Icon
@@ -132,7 +133,7 @@ private fun <T> feelSpring(feel: Int): SpringSpec<T> = when (feel) {
 /** The width of the small shape for each kind of thing, in dp at 100%. */
 private fun compactWidth(kind: IKind, d: Float): Float {
     val extra = when (kind) {
-        IKind.CALL -> 70f
+        IKind.CALL -> 96f
         IKind.MEDIA -> 56f
         IKind.CHARGE -> 50f
         IKind.RECORD -> 56f
@@ -144,7 +145,7 @@ private fun compactWidth(kind: IKind, d: Float): Float {
 
 /** The height of the open card for each kind of thing, in dp at 100%. */
 private fun cardHeight(kind: IKind): Float = when (kind) {
-    IKind.CALL -> 176f
+    IKind.CALL -> 196f
     IKind.MEDIA -> 204f
     IKind.CHARGE -> 150f
     IKind.RECORD -> 124f
@@ -539,6 +540,8 @@ private fun PillContent(a: IAct, d: Float) {
     val pad = (h.value * 0.22f).dp
     val lead = h * 0.66f
     val s by Monitor.snap.collectAsState()
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val title = when (a.kind) {
         IKind.CALL -> Calls.caller.ifEmpty { if (Calls.state == TelephonyManager.CALL_STATE_RINGING) "Incoming call" else "On call" }
         IKind.MEDIA -> IslandMedia.title.ifEmpty { "Playing" }
@@ -552,9 +555,25 @@ private fun PillContent(a: IAct, d: Float) {
         Text(title, color = Color.White, fontSize = (12f * d).sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(6.dp))
         when (a.kind) {
-            IKind.CALL ->
-                if (Calls.state == TelephonyManager.CALL_STATE_OFFHOOK) Elapsed(Calls.startedAt, Color(0xFFB4B4BE), 11f * d)
-                else Text("Ringing", color = Color(0xFFB4B4BE), fontSize = (10f * d).sp, maxLines = 1)
+            IKind.CALL -> {
+                // Small buttons right on the bar, so a call can be answered, declined or ended without opening the card
+                val btn = lead * 0.92f
+                if (Calls.state == TelephonyManager.CALL_STATE_OFFHOOK) {
+                    Elapsed(Calls.startedAt, Color(0xFFB4B4BE), 11f * d)
+                    Spacer(Modifier.width(6.dp))
+                    RoundBtn(Color(0xFFFF4D6D), btn, { scope.launch(Dispatchers.IO) { Calls.end(ctx) } }) {
+                        Icon(Icons.Outlined.CallEnd, "End call", tint = Color.White, modifier = Modifier.size(btn * 0.58f))
+                    }
+                } else {
+                    RoundBtn(Color(0xFFFF4D6D), btn, { scope.launch(Dispatchers.IO) { Calls.end(ctx) } }) {
+                        Icon(Icons.Outlined.CallEnd, "Decline", tint = Color.White, modifier = Modifier.size(btn * 0.58f))
+                    }
+                    Spacer(Modifier.width(5.dp))
+                    RoundBtn(Color(0xFF34D399), btn, { scope.launch(Dispatchers.IO) { Calls.answer(ctx) } }) {
+                        Icon(Icons.Outlined.Call, "Answer", tint = Color(0xFF05101B), modifier = Modifier.size(btn * 0.58f))
+                    }
+                }
+            }
             IKind.MEDIA -> Wave(IslandMedia.playing, a.accent, lead * 0.7f)
             IKind.CHARGE -> MiniBattery(s.batt.level, a.accent, (22f * d).dp, (11f * d).dp)
             IKind.RECORD -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -588,43 +607,69 @@ private fun CardContent(a: IAct, d: Float) {
 
 private val Sub = Color(0xFFB4B4BE)
 
+/** A round button with its name under it, so every action of a call is clear at a glance. */
+@Composable
+private fun LabeledBtn(icon: ImageVector, label: String, bg: Color, fg: Color, size: Dp, fs: Float, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        RoundBtn(bg, size, onClick) { Icon(icon, label, tint = fg, modifier = Modifier.size(size * 0.5f)) }
+        Spacer(Modifier.height(3.dp))
+        Text(label, color = Sub, fontSize = fs.sp, maxLines = 1)
+    }
+}
+
 @Composable
 private fun CallCard(a: IAct, d: Float) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val ringing = Calls.state == TelephonyManager.CALL_STATE_RINGING
-    val name = Calls.caller.ifEmpty { if (ringing) "Incoming call" else "On call" }
+    val name = Calls.caller.ifEmpty { if (ringing) "Unknown caller" else "On call" }
+    // The first letter of a name in a round badge. A number or an unknown caller shows a person instead.
+    val initial = Calls.caller.firstOrNull { it.isLetter() }?.uppercaseChar()?.toString()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size((50f * d).dp).clip(CircleShape).background(a.accent.copy(alpha = 0.22f)),
+            Modifier.size((52f * d).dp).clip(CircleShape).background(a.accent.copy(alpha = 0.22f))
+                .border(1.5.dp, a.accent.copy(alpha = 0.6f), CircleShape),
             contentAlignment = Alignment.Center
-        ) { Icon(Icons.Outlined.Call, null, tint = a.accent, modifier = Modifier.size((24f * d).dp)) }
+        ) {
+            if (initial != null) Text(initial, color = a.accent, fontSize = (22f * d).sp, fontWeight = FontWeight.Bold)
+            else Icon(Icons.Outlined.Person, null, tint = a.accent, modifier = Modifier.size((26f * d).dp))
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(name, color = Color.White, fontSize = (17f * d).sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (ringing) Text("Incoming call", color = Sub, fontSize = (12f * d).sp)
-            else Elapsed(Calls.startedAt, Sub, 12f * d)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (ringing) {
+                    PulseDot(a.accent, (7f * d).dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Incoming call", color = a.accent, fontSize = (12.5f * d).sp, fontWeight = FontWeight.Medium)
+                } else {
+                    Icon(Icons.Outlined.Call, null, tint = a.accent, modifier = Modifier.size((13f * d).dp))
+                    Spacer(Modifier.width(5.dp))
+                    Elapsed(Calls.startedAt, Sub, 12.5f * d)
+                }
+            }
         }
     }
-    Spacer(Modifier.height((14f * d).dp))
+    Spacer(Modifier.height((12f * d).dp))
     if (ringing) {
         val bh = (46f * d).dp
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Capsule("Decline", Color(0xFFFF4D6D), Color.White, bh, 14f * d, Modifier.weight(1f), Icons.Outlined.CallEnd) { scope.launch(Dispatchers.IO) { Calls.end(ctx) } }
-            Capsule("Answer", Color(0xFF34D399), Color(0xFF05101B), bh, 14f * d, Modifier.weight(1f), Icons.Outlined.Call) { scope.launch(Dispatchers.IO) { Calls.answer(ctx) } }
+            Capsule("Decline", Color(0xFFFF4D6D), Color.White, bh, 15f * d, Modifier.weight(1f), Icons.Outlined.CallEnd) { scope.launch(Dispatchers.IO) { Calls.end(ctx) } }
+            Capsule("Answer", Color(0xFF34D399), Color(0xFF05101B), bh, 15f * d, Modifier.weight(1f), Icons.Outlined.Call) { scope.launch(Dispatchers.IO) { Calls.answer(ctx) } }
         }
     } else {
-        val bs = (46f * d).dp
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-            RoundBtn(if (Calls.speaker) Color.White else Color.White.copy(alpha = 0.16f), bs, { Calls.setSpeaker(ctx, !Calls.speaker) }) {
-                Icon(Icons.Outlined.Speaker, "Speaker", tint = if (Calls.speaker) Color.Black else Color.White, modifier = Modifier.size(bs * 0.5f))
-            }
-            RoundBtn(if (Calls.muted) Color.White else Color.White.copy(alpha = 0.16f), bs, { Calls.setMute(ctx, !Calls.muted) }) {
-                Icon(if (Calls.muted) Icons.Outlined.MicOff else Icons.Outlined.Mic, "Mute", tint = if (Calls.muted) Color.Black else Color.White, modifier = Modifier.size(bs * 0.5f))
-            }
-            RoundBtn(Color(0xFFFF4D6D), bs, { scope.launch(Dispatchers.IO) { Calls.end(ctx) } }) {
-                Icon(Icons.Outlined.CallEnd, "End call", tint = Color.White, modifier = Modifier.size(bs * 0.5f))
-            }
+        val bs = (44f * d).dp
+        val fs = 11f * d
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+            LabeledBtn(
+                Icons.Outlined.Speaker, "Speaker",
+                if (Calls.speaker) Color.White else Color.White.copy(alpha = 0.16f), if (Calls.speaker) Color.Black else Color.White, bs, fs
+            ) { Calls.setSpeaker(ctx, !Calls.speaker) }
+            LabeledBtn(
+                if (Calls.muted) Icons.Outlined.MicOff else Icons.Outlined.Mic, if (Calls.muted) "Unmute" else "Mute",
+                if (Calls.muted) Color.White else Color.White.copy(alpha = 0.16f), if (Calls.muted) Color.Black else Color.White, bs, fs
+            ) { Calls.setMute(ctx, !Calls.muted) }
+            LabeledBtn(Icons.Outlined.CallEnd, "End call", Color(0xFFFF4D6D), Color.White, bs, fs) { scope.launch(Dispatchers.IO) { Calls.end(ctx) } }
         }
     }
 }

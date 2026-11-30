@@ -21,6 +21,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -40,6 +41,8 @@ class AshuAccessibility : AccessibilityService() {
 
     companion object {
         var connected by mutableStateOf(false)
+        /** True once the service has run in this process. If it is later missing from the system list, the user switched it off. */
+        @Volatile var wasConnected = false
         @Volatile var instance: AshuAccessibility? = null
         const val IG = "com.instagram.android"
         const val YT = "com.google.android.youtube"
@@ -73,6 +76,7 @@ class AshuAccessibility : AccessibilityService() {
     override fun onServiceConnected() {
         if (Integrity.tampered(this)) { disableSelf(); return }
         connected = true
+        wasConnected = true
         instance = this
         Palette.load(this)
         island = IslandHost(this).also { it.start() }
@@ -131,10 +135,12 @@ class AshuAccessibility : AccessibilityService() {
         if (pkg != reelPkg) disarmReelTick()
         modes(pkg)
         Fg.set(pkg)
-        if (pkg in dialers && LockStore.bool(this, "calls_nofull", false) && Calls.recentActive() &&
-            (Fg.game != null || !LockStore.bool(this, "calls_game_only", true))
+        if (pkg in dialers && Calls.recentActive() &&
+            ((LockStore.bool(this, "calls_nofull", false) && (Fg.game != null || !LockStore.bool(this, "calls_game_only", true))) ||
+                (LockStore.bool(this, "isl_call_only", false) && IslandCfg.on && IslandCfg.call))
         ) { restorePrev(); return }
-        val needLock = LockStore.hasCred(this) && pkg in LockStore.locked(this) && !Safety.lockForbidden(this, pkg) && LockStore.unlocked != pkg
+        val needLock = LockStore.hasCred(this) && pkg in LockStore.locked(this) && !Safety.lockForbidden(this, pkg) &&
+            LockStore.unlocked != pkg && LockActivity.active != pkg
         if (needLock) showLock(pkg)
         else {
             if (shownFor != null && pkg != shownFor) hideLock()
@@ -212,12 +218,15 @@ class AshuAccessibility : AccessibilityService() {
         if (shownFor == pkg && overlay.isShown) return
         shownFor = pkg
         val blur = LockStore.bool(this, "lock_blur", true) && blurSupported()
+        // A plain cover goes up first, it takes a few milliseconds, so the app is never seen while the lock screen is drawn
+        showCover(blur)
         overlay.show(lockParams(blur)) {
             LockPanel(
                 // Strong enough that nothing behind can be read, with or without blur
                 pkg, if (blur) 0.82f else 1f,
                 onOk = { LockStore.unlocked = pkg; leftAt = 0L; hideLock(); checkLimit(pkg) },
-                onCancel = { performGlobalAction(GLOBAL_ACTION_HOME); hideLock() }
+                onCancel = { performGlobalAction(GLOBAL_ACTION_HOME); hideLock() },
+                onFingerprint = { openFingerprint(pkg) }
             )
         }
     }
@@ -225,6 +234,58 @@ class AshuAccessibility : AccessibilityService() {
     private fun hideLock() {
         shownFor = null
         overlay.remove()
+        removeCover()
+    }
+
+    // ---- the cover that appears before the lock screen is ready
+    private var cover: View? = null
+
+    private fun showCover(blur: Boolean) {
+        if (cover != null) return
+        try {
+            val v = View(this)
+            val a = if (blur) 235 else 255
+            v.setBackgroundColor(
+                if (Palette.cur.dark) android.graphics.Color.argb(a, 8, 12, 18) else android.graphics.Color.argb(a, 245, 247, 250)
+            )
+            getSystemService(WindowManager::class.java).addView(v, lockParams(false))
+            cover = v
+            handler.postDelayed({ removeCover() }, 500L)
+        } catch (_: Exception) {
+            cover = null
+        }
+    }
+
+    private fun removeCover() {
+        val v = cover ?: return
+        cover = null
+        try { getSystemService(WindowManager::class.java).removeView(v) } catch (_: Exception) {}
+    }
+
+    // ---- fingerprint
+    /** The system fingerprint prompt needs a real screen, so a lock screen of its own opens for it. */
+    private fun openFingerprint(pkg: String) {
+        try {
+            startActivity(
+                Intent(this, LockActivity::class.java).putExtra("pkg", pkg).putExtra("fp", true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            )
+        } catch (_: Exception) {}
+    }
+
+    /** The lock screen of its own is in front: the cover steps aside so it can be used. */
+    fun pauseLock() {
+        shownFor = null
+        overlay.remove()
+        removeCover()
+    }
+
+    /** Unlocked from the lock screen of its own. */
+    fun markUnlocked(pkg: String) {
+        LockStore.unlocked = pkg
+        leftAt = 0L
+        hideLock()
+        checkLimit(pkg)
     }
 
     private fun checkLimit(pkg: String) {
@@ -322,7 +383,7 @@ class AshuAccessibility : AccessibilityService() {
         if (!clicked) performGlobalAction(GLOBAL_ACTION_BACK)
         disarmReelTick()
         val why = if (limitMode) "Daily limit reached" else "Blocked"
-        if (LockStore.bool(this, "isl_on", true)) IslandHub.flashBlocked(this, if (pkg == IG) "Reels blocked" else "Shorts blocked", why)
+        if (LockStore.bool(this, "isl_on", false)) IslandHub.flashBlocked(this, if (pkg == IG) "Reels blocked" else "Shorts blocked", why)
         else toast(this, "Reels blocked")
     }
 

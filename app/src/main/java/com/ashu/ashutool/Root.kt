@@ -10,6 +10,7 @@
 package com.ashu.ashutool
 
 import android.content.Context
+import android.os.SystemClock
 import com.topjohnwu.superuser.Shell
 import java.text.SimpleDateFormat
 import java.util.ArrayDeque
@@ -65,7 +66,10 @@ object Root {
     fun a11yId(ctx: Context) = "${ctx.packageName}/${ctx.packageName}.AshuAccessibility"
 
     /** Turn the instant-lock accessibility service on or off without touching other services. */
+    @Volatile private var wrote = 0L
+
     fun setA11y(ctx: Context, on: Boolean): Boolean {
+        wrote = SystemClock.elapsedRealtime()
         val me = a11yId(ctx)
         val cur = run("settings get secure enabled_accessibility_services").firstOrNull()?.trim().orEmpty()
         val list = if (cur.isBlank() || cur == "null") emptyList() else cur.split(":").filter { it.isNotBlank() }
@@ -78,13 +82,32 @@ object Root {
         )
     }
 
+    /** True when the accessibility service is in the list of enabled services of the system. */
+    fun a11yListed(ctx: Context): Boolean {
+        val cur = run("settings get secure enabled_accessibility_services").firstOrNull()?.trim().orEmpty()
+        return cur.split(":").any { it == a11yId(ctx) }
+    }
+
+    /**
+     * Whether Ashutool should keep its accessibility service on by itself. The switch is "use_a11y". It also needs a reason:
+     * the island, an app lock, a time limit, the reels blocker or a vault shortcut. With none of these there is nothing
+     * for the service to do, and it is left off.
+     */
+    fun a11yWanted(ctx: Context): Boolean {
+        if (!LockStore.bool(ctx, "use_a11y", true)) return false
+        return LockStore.bool(ctx, "isl_on", false) || LockStore.locked(ctx).isNotEmpty() || Limits.all(ctx).isNotEmpty() ||
+            LockStore.bool(ctx, "reel_ig", false) || LockStore.bool(ctx, "reel_yt", false) || LockStore.bool(ctx, "vault_vol", false) ||
+            (LockStore.bool(ctx, "vault_dial", true) && LockStore.str(ctx, "vault_code", "").length in 4..6)
+    }
+
     /**
      * Switches the accessibility service on and makes sure the system really started it. A service that is in the list
      * but never started (it crashed once, or the list was written at a bad moment) is taken out and put back. Blocks,
-     * call it off the main thread. Does nothing while a payment app is in front, see [PaymentShield].
+     * call it off the main thread. Does nothing while a payment app is in front, see [PaymentShield], and nothing when
+     * the user has switched the automatic start off.
      */
     fun ensureA11y(ctx: Context): Boolean {
-        if (!LockStore.bool(ctx, "use_a11y", true) || PaymentShield.engaged) return false
+        if (!a11yWanted(ctx) || PaymentShield.engaged) return false
         if (AshuAccessibility.connected) return true
         // Android 13 and newer block the accessibility service of an app that was not installed from a store
         ok("appops set ${ctx.packageName} ACCESS_RESTRICTED_SETTINGS allow")
@@ -96,6 +119,29 @@ object Root {
         setA11y(ctx, true)
         Thread.sleep(1500)
         return AshuAccessibility.connected
+    }
+
+    /**
+     * The service is not running but it should be. If it was running a moment ago and is now gone from the system list,
+     * the user turned it off in Settings. That is respected: the automatic start is switched off, so it stays off.
+     * Otherwise (the phone dropped it, or it was removed with the app) it is started again. Blocks.
+     */
+    fun reviveA11y(ctx: Context) {
+        if (!a11yWanted(ctx) || PaymentShield.engaged) return
+        // A change Ashutool made itself a moment ago (for a payment app, for example) is not the user switching it off
+        if (AshuAccessibility.wasConnected && SystemClock.elapsedRealtime() - wrote > 20_000L && !a11yListed(ctx)) {
+            LockStore.setBool(ctx, "use_a11y", false)
+            Watchdog.syncFlags(ctx)
+            return
+        }
+        ensureA11y(ctx)
+    }
+
+    /** Turns the automatic start off and the service off, for the "turn accessibility off" button. Blocks. */
+    fun a11yOff(ctx: Context) {
+        LockStore.setBool(ctx, "use_a11y", false)
+        Watchdog.syncFlags(ctx)
+        setA11y(ctx, false)
     }
 
     /** Grants the app what it needs, so the user never opens Settings. */
@@ -113,6 +159,13 @@ object Root {
             // lets the Sound tile switch to silent without asking
             "cmd notification allow_dnd $pkg"
         )
-        if (LockStore.bool(ctx, "use_a11y", true)) ensureA11y(ctx)
+        // Lets the monitor keep running in the background, so closing the app does not stop it
+        ok(
+            "cmd appops set $pkg RUN_IN_BACKGROUND allow",
+            "cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow",
+            "am set-standby-bucket $pkg active"
+        )
+        if (a11yWanted(ctx)) ensureA11y(ctx)
+        Watchdog.ensure(ctx)
     }
 }

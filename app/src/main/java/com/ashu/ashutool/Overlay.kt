@@ -668,7 +668,7 @@ class GameSidebar(private val ctx: Context) {
     private fun PanelCard() {
         val s by Monitor.snap.collectAsState()
         val pal = Palette.cur
-        val shape = RoundedCornerShape(28.dp)
+        val shape = RoundedCornerShape(20.dp)
         val am = remember { ctx.getSystemService(AudioManager::class.java) }
         var vol by remember { mutableFloatStateOf(am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()) }
         var bright by remember {
@@ -680,7 +680,7 @@ class GameSidebar(private val ctx: Context) {
         var touches by remember { mutableStateOf(false) }
         var net by remember { mutableStateOf(NetMode.known(ctx)) }
         var ringer by remember { mutableIntStateOf(Ringer.mode(ctx)) }
-        var island by remember { mutableStateOf(IslandCfg.on) }
+        var island by remember { mutableStateOf(IslandSwitch.isOn(ctx)) }
         LaunchedEffect(Unit) {
             withContext(Dispatchers.IO) {
                 touches = Root.run("settings get system show_touches").firstOrNull()?.trim() == "1"
@@ -702,20 +702,27 @@ class GameSidebar(private val ctx: Context) {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(label, color = TextHi, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("Game tools", color = TextLo, fontSize = 10.sp)
+                    Text(
+                        "Game tools  \u00B7  " + when (GameUi.profile) { 1 -> "Performance"; 2 -> "Saver"; else -> "Standard" },
+                        color = TextLo, fontSize = 10.sp
+                    )
                 }
                 Box(
-                    Modifier.bounceClick { closePanel() }.size(32.dp).clip(RoundedCornerShape(50)).background(TextHi.copy(alpha = 0.10f)),
+                    Modifier.bounceClick { closePanel() }.size(32.dp).clip(RoundedCornerShape(10.dp)).background(TextHi.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Outlined.Close, "Close", tint = TextHi, modifier = Modifier.size(18.dp)) }
             }
-            // Live numbers in small glass chips
+            // Live numbers, each with its icon. Heat and a low battery turn red.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Stat("CPU", "${s.cpu.toInt()}%", Modifier.weight(1f))
-                Stat("Temp", "${s.cpuTemp.toInt()}\u00B0", Modifier.weight(1f))
-                Stat("RAM", "${s.ramPct.toInt()}%", Modifier.weight(1f))
-                Stat("Batt", "${s.batt.level}%", Modifier.weight(1f))
+                Stat(Icons.Outlined.Memory, "CPU", "${s.cpu.toInt()}%", Modifier.weight(1f), accent)
+                Stat(Icons.Outlined.Thermostat, "Temp", "${s.cpuTemp.toInt()}\u00B0", Modifier.weight(1f), if (s.cpuTemp >= 45f) Danger else accent)
+                Stat(Icons.Outlined.DeveloperBoard, "RAM", "${s.ramPct.toInt()}%", Modifier.weight(1f), accent)
+                Stat(
+                    if (s.batt.charging) Icons.Outlined.BatteryChargingFull else Icons.Outlined.BatteryFull, "Batt", "${s.batt.level}%",
+                    Modifier.weight(1f), if (s.batt.level <= 15 && !s.batt.charging) Danger else accent
+                )
             }
+            PanelLabel("PROFILE")
             // Performance profile
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(TextHi.copy(alpha = 0.08f)).padding(3.dp),
@@ -733,6 +740,7 @@ class GameSidebar(private val ctx: Context) {
                     Spacer(Modifier.weight(1f))
                 }
             }
+            PanelLabel("TOOLS")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MiniTool(Icons.Outlined.NotificationsOff, null, "DND", GameUi.dnd, Modifier.weight(1f)) { io.launch { GameMode.setDnd(ctx, !GameUi.dnd) } }
                 MiniTool(Icons.Outlined.NotificationsPaused, null, "Popups", GameUi.heads, Modifier.weight(1f)) { io.launch { GameMode.setHeadsUp(ctx, !GameUi.heads) } }
@@ -784,12 +792,13 @@ class GameSidebar(private val ctx: Context) {
                     handler.postDelayed({ VolumePanel.show(ctx) }, 360)
                 }
                 MiniTool(Icons.Outlined.BlurOn, null, "Island", island, Modifier.weight(1f)) {
-                    island = !island
-                    IslandCfg.putBool(ctx, "isl_on", island)
-                    AshuAccessibility.instance?.islandChanged()
+                    // Switching it on asks first, and that needs a normal screen. Switching it off works from here.
+                    if (island) { island = false; IslandSwitch.set(ctx, false) }
+                    else toast(ctx, "Switch the island on in the Island tab")
                 }
                 Spacer(Modifier.weight(1f))
             }
+            PanelLabel("DISPLAY AND SOUND")
             SliderRow(Icons.Outlined.LightMode, "Brightness", bright, 5f, 255f, accent) {
                 bright = it
                 io.launch { Root.ok("settings put system screen_brightness_mode 0", "settings put system screen_brightness ${it.toInt()}") }
@@ -824,7 +833,7 @@ class GameSidebar(private val ctx: Context) {
     /** Square button: an icon (or a short text like 5G) with a name under it. Lit when it is on. */
     @Composable
     private fun MiniTool(icon: ImageVector?, glyph: String?, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-        val shape = RoundedCornerShape(16.dp)
+        val shape = RoundedCornerShape(12.dp)
         val ink = if (on) Ink else TextHi
         Column(
             modifier.bounceClick(onClick = onClick).clip(shape)
@@ -848,14 +857,21 @@ class GameSidebar(private val ctx: Context) {
         try { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(p, 0)).toString() } catch (e: Exception) { p }
 
     @Composable
-    private fun Stat(label: String, value: String, modifier: Modifier) {
+    private fun Stat(icon: ImageVector, label: String, value: String, modifier: Modifier, tint: Color) {
         Column(
-            modifier.clip(RoundedCornerShape(12.dp)).background(TextHi.copy(alpha = 0.08f)).padding(vertical = 6.dp),
+            modifier.clip(RoundedCornerShape(10.dp)).background(TextHi.copy(alpha = 0.08f)).padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Icon(icon, label, tint = tint, modifier = Modifier.size(14.dp))
             Text(value, color = TextHi, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(label, color = TextLo, fontSize = 9.sp)
         }
+    }
+
+    /** A small heading over a group of tools in the panel. */
+    @Composable
+    private fun PanelLabel(text: String) {
+        Text(text, color = TextLo, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, top = 2.dp))
     }
 
     @Composable

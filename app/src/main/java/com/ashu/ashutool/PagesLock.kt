@@ -163,6 +163,17 @@ private fun LockSettings(back: () -> Unit) {
                 )
             }
         }
+        if (FingerAuth.available(ctx)) {
+            item { PrefSwitch("lock_fp", true, Icons.Outlined.Fingerprint, GGreen, "Fingerprint unlock", "Open a locked app with your fingerprint as well as the PIN or pattern. The PIN or pattern always stays available.") }
+            item { PrefSwitch("lock_fp_auto", true, Icons.Outlined.Fingerprint, GBlue, "Show fingerprint automatically", "On: the fingerprint prompt comes by itself when a locked app opens. Off: a fingerprint button is shown, and the prompt comes when you tap it.") }
+        }
+        item {
+            PrefSwitch(
+                "use_a11y", true, Icons.Outlined.Bolt, GFire, "Start instant lock by itself",
+                "Ashutool turns its accessibility service on when it is needed. Off: it never turns it on or back on by itself, and the lock appears a moment later.",
+                { Thread { if (LockStore.bool(ctx, "use_a11y", true)) Root.ensureA11y(ctx) else Root.a11yOff(ctx) }.start() }
+            )
+        }
         item { PrefSwitch("protect_self", true, Icons.Outlined.Shield, GGreen, "Lock Ashutool itself", "Ask for the lock when this app opens") }
         item { PrefSwitch("lock_blur", true, Icons.Outlined.BlurOn, GViolet, "Blur behind lock screen", "Frosted glass over the locked app (Android 12 and up)") }
         item { PrefSwitch("recents_guard", true, Icons.Outlined.Layers, GBlue, "Blur locked apps in recents", "Hides the preview of locked apps in the app switcher") }

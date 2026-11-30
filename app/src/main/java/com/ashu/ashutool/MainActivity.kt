@@ -66,9 +66,8 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         }
-        val alias = intent?.component?.className?.endsWith("GamesAlias") == true
         val modified = Integrity.tampered(this)
-        setContent { AshuTheme { Aurora { if (modified) TamperedScreen() else AshuApp(if (alias) P.GAMES else P.HOME) } } }
+        setContent { AshuTheme { Aurora { if (modified) TamperedScreen() else AshuApp(P.HOME) } } }
     }
 
     override fun onStart() {
@@ -234,7 +233,7 @@ private fun GroupTabs(g: G, page: P, onSelect: (P) -> Unit) {
 @Composable
 fun GlassNavBar(selected: G, onSelect: (G) -> Unit) {
     val pal = Palette.cur
-    val shape = RoundedCornerShape(34.dp)
+    val shape = RoundedCornerShape(26.dp)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(
             Modifier.fillMaxWidth().clip(shape)
@@ -260,7 +259,7 @@ private fun NavItem(g: G, sel: Boolean, modifier: Modifier, onClick: () -> Unit)
     val a by animateFloatAsState(if (sel) 1f else 0f, tween(260), label = "nav")
     val lit = if (pal.dark) Ink else Color.White
     val col = lerp(TextLo, lit, a)
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier.bounceClick(onClick = onClick).clip(shape)
             .background(Brush.horizontalGradient(listOf(pal.primary.a.copy(alpha = a), pal.primary.b.copy(alpha = a))))

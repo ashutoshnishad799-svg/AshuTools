@@ -106,18 +106,77 @@ fun NotifyPage() {
             }
         }
         item { NotificationAllowedCard() }
+        item {
+            var mode by remember { mutableIntStateOf(LockStore.int(ctx, "n_mode", 0)) }
+            Glass {
+                SectionTitle("Style", when (mode) { 1 -> "Minimal"; 2 -> "Detailed"; else -> "Standard" })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("Standard", mode == 0, GCyan) { mode = 0; LockStore.setInt(ctx, "n_mode", 0); bump() }
+                    Chip("Minimal", mode == 1, GCyan) { mode = 1; LockStore.setInt(ctx, "n_mode", 1); bump() }
+                    Chip("Detailed", mode == 2, GCyan) { mode = 2; LockStore.setInt(ctx, "n_mode", 2); bump() }
+                }
+                Text(
+                    when (mode) {
+                        1 -> "Minimal keeps only the processor, the drain and the screen on and off. A short notification that fits on every phone."
+                        2 -> "Detailed shows every line and explains each one, with more numbers (since you unplugged, voltage, power, capacity). It is long, so open the notification fully."
+                        else -> "Standard is the Battery Guru way: the current and the time left on top, the processor, the drain, the screen on and off with the battery each used, deep sleep and awake. It fits your phone by hiding the least important lines."
+                    },
+                    color = TextLo, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp)
+                )
+                Spacer(Modifier.height(10.dp))
+                GlassButton(Icons.Outlined.DoneAll, "Turn every line on") {
+                    listOf("n_on", "n_cpu", "n_temp", "n_ram", "n_ram_free", "n_batt", "n_drain", "n_screen", "n_remain", "n_watt", "n_freq")
+                        .forEach { LockStore.setBool(ctx, it, true) }
+                    LockStore.setInt(ctx, "n_mode", 0)
+                    LockStore.setInt(ctx, "n_lines", 8)
+                    mode = 0
+                    bump()
+                    toast(ctx, "Everything is on")
+                }
+            }
+        }
+        item {
+            Glass {
+                SectionTitle("What each line means")
+                Text(
+                    "Now: the current the battery gives or takes right now, the battery temperature, and the time left at this rate.\n" +
+                        "CPU: the processor load and temperature, and the memory in use. Free RAM: the memory that is free, out of the total.\n" +
+                        "Drain: percent of battery used per hour now, and the average of the last 24 hours. Active and Idle: the drain with the screen on and with it off.\n" +
+                        "Screen On and Off: how long the screen was on or off since you unplugged, and how much battery each one used.\n" +
+                        "Deep sleep and Awake: how much of the screen-off time the processor slept deeply, and how much it was kept awake. More deep sleep is better.\n" +
+                        "The small line at the top shows the state, the level and a clock with the time since you unplugged.",
+                    color = TextLo, fontSize = 12.sp
+                )
+            }
+        }
         item { PrefSwitch("n_on", true, Icons.Outlined.Notifications, GCyan, "Show stats", "Turn off for a quiet notification", bump) }
         item { PrefSwitch("n_cpu", true, Icons.Outlined.Memory, GTeal, "CPU load", "Percent of total CPU time", bump) }
         item { PrefSwitch("n_temp", true, Icons.Outlined.Thermostat, GFire, "CPU temperature", "Hottest CPU sensor", bump) }
         item { PrefSwitch("n_ram", true, Icons.Outlined.DeveloperBoard, GViolet, "RAM use", "Percent of memory in use", bump) }
+        item { PrefSwitch("n_ram_free", true, Icons.Outlined.DeveloperBoard, GViolet, "Free memory", "How much RAM is free, out of the total (for example 2.1 GB of 6.0 GB)", bump) }
         item { PrefSwitch("n_batt", true, Icons.Outlined.BatteryChargingFull, GGreen, "Battery", "Level, current and temperature", bump) }
-        item { PrefSwitch("n_drain", true, Icons.Outlined.BatteryAlert, GFire, "Drain rate", "Active drain and idle drain in percent per hour, since you unplugged", bump) }
-        item { PrefSwitch("n_screen", true, Icons.Outlined.PhoneAndroid, GBlue, "Screen time and deep sleep", "Screen on and off, deep sleep and awake, each with its share, and how much of the battery the screen used", bump) }
+        item { PrefSwitch("n_drain", true, Icons.Outlined.BatteryAlert, GFire, "Drain rate", "Percent per hour now, and the average of the last 24 hours next to it", bump) }
+        item { PrefSwitch("n_screen", true, Icons.Outlined.PhoneAndroid, GBlue, "Screen time and deep sleep", "Screen on and off with the percent of battery each one used (for example 18 minutes, 2 percent), then deep sleep and awake", bump) }
         item { PrefSwitch("n_remain", true, Icons.Outlined.Timer, GGreen, "Time left", "Time left at the current rate, or time to full while charging", bump) }
         item { PrefSwitch("n_watt", true, Icons.Outlined.Bolt, GTeal, "Power in watts", "Charging or discharging power next to the current", bump) }
         item { PrefSwitch("n_sleep", false, Icons.Outlined.Bedtime, GViolet, "Deep sleep and uptime", "How much of the time the phone slept", bump) }
         item { PrefSwitch("n_storage", false, Icons.Outlined.SdStorage, GCyan, "Free storage", "Space left on data", bump) }
-        item { PrefSwitch("n_freq", true, Icons.Outlined.Speed, GBlue, "Frequency and governor", "Fastest core and active governor", bump) }
+        item { PrefSwitch("n_freq", true, Icons.Outlined.Speed, GBlue, "Frequency and governor", "Fastest core and active governor. It is the first line to go when the notification is too long for the phone", bump) }
+        item {
+            var lines by remember { mutableIntStateOf(LockStore.int(ctx, "n_lines", 8)) }
+            Glass {
+                SectionTitle("Lines in the notification", if (lines == 0) "all" else "$lines")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(8 to "Auto", 6 to "6", 7 to "7", 0 to "All").forEach { (n, label) ->
+                        Chip(label, lines == n, GCyan) { lines = n; LockStore.setInt(ctx, "n_lines", n); bump() }
+                    }
+                }
+                Text(
+                    "Phones cut a long notification. Auto keeps 8 lines and hides the frequency and governor first, then active and idle drain. Choose All if your phone shows everything.",
+                    color = TextLo, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp)
+                )
+            }
+        }
         item {
             Glass {
                 SectionTitle("Update interval", "${interval / 1000} s")
@@ -133,6 +192,13 @@ fun NotifyPage() {
             }
         }
         item { PrefSwitch("boot", true, Icons.Outlined.PowerSettingsNew, GPink, "Start on boot", "Keeps app lock and the sidebar active after a restart") }
+        item {
+            PrefSwitch(
+                "keep_alive", true, Icons.Outlined.Shield, GGreen, "Keep running after the app is closed",
+                "If the phone stops Ashutool when you swipe it away, a tiny root helper starts it again within seconds. It uses almost no memory.",
+                { Thread { Watchdog.sync(ctx) }.start() }
+            )
+        }
     }
 }
 

@@ -91,24 +91,58 @@ private fun BatteryMain(open: (String) -> Unit) {
 
 @Composable
 private fun DrainSub(back: () -> Unit) {
+    val ctx = LocalContext.current
     val s by Monitor.snap.collectAsState()
     val b = s.batt
     val series = remember(s) { BatteryLog.series() }
+    val hourly = remember(s) { BatteryLog.hourly(24) }
+    val sv = remember(s) { try { Session.view(ctx) } catch (e: Exception) { null } }
+    var screenHours by remember { mutableStateOf<List<Float>>(emptyList()) }
+    LaunchedEffect(Unit) { screenHours = withContext(Dispatchers.IO) { ScreenStats.perHour(ctx, 24) } }
     val rate = s.ratePh
-    Page("Drain and history", "Last 24 hours", GFire, Icons.Outlined.BatteryAlert, onBack = back) {
+    Page("Drain and history", "Last 24 hours, with charts", GFire, Icons.Outlined.BatteryAlert, onBack = back) {
         item {
-            TileGrid(
-                listOf(
-                    Tile(Icons.Outlined.BatteryAlert, if (b.charging) "Charge rate" else "Drain rate", rate?.let { "${if (it > 0) "+" else ""}${"%.1f".format(it)} %/h" } ?: "Measuring", if (b.charging) GGreen else GFire),
-                    Tile(Icons.Outlined.Schedule, "Used in 24 h", "${"%.0f".format(s.drain24)}%", GBlue),
-                    Tile(Icons.Outlined.Timelapse, "24 h average", "${"%.1f".format(s.avg24)} %/h", GViolet),
-                    Tile(Icons.Outlined.Bedtime, "Deep sleep", "${s.deepSleep}%", GCyan)
-                )
+            val tiles = mutableListOf(
+                Tile(Icons.Outlined.BatteryAlert, if (b.charging) "Charge rate" else "Drain rate", rate?.let { "${if (it > 0) "+" else ""}${"%.1f".format(it)} %/h" } ?: "Measuring", if (b.charging) GGreen else GFire),
+                Tile(Icons.Outlined.Schedule, "Used in 24 h", "${"%.0f".format(s.drain24)}%", GBlue),
+                Tile(Icons.Outlined.Timelapse, "24 h average", "${"%.1f".format(s.avg24)} %/h", GViolet),
+                Tile(Icons.Outlined.Bedtime, "Deep sleep", "${s.deepSleep}%", GCyan)
             )
+            if (sv != null && !sv.charging) {
+                tiles += Tile(Icons.Outlined.PhoneAndroid, "Screen on used", "${sv.onDrop}% in ${fmtDuration(sv.onMs)}", GTeal)
+                tiles += Tile(Icons.Outlined.Bedtime, "Screen off used", "${sv.offDrop}% in ${fmtDuration(sv.offMs)}", GViolet)
+            }
+            TileGrid(tiles)
+        }
+        item {
+            Glass {
+                SectionTitle("Used each hour", "last 24 hours, % of battery")
+                BarChart(hourly, GFire)
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("-24 h", color = TextLo, fontSize = 11.sp)
+                    Text("now", color = TextLo, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            Glass {
+                SectionTitle("Screen on each hour", "last 24 hours, minutes")
+                if (screenHours.isEmpty()) Hint("Needs usage access, which Ashutool gives itself with root.")
+                else {
+                    BarChart(screenHours, GBlue, maxV = 60f)
+                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("-24 h", color = TextLo, fontSize = 11.sp)
+                        Text("now", color = TextLo, fontSize = 11.sp)
+                    }
+                }
+            }
         }
         item { Glass { SectionTitle("Battery level", "last 24 hours"); LineChart(series, GGreen, maxV = 100f) } }
         item { Glass { SectionTitle("Current draw", "mA"); LineChart(s.currHist, GBlue) } }
         item { Glass { SectionTitle("Battery temperature", "\u00B0C"); LineChart(s.tempHist, GFire) } }
+        item { Glass { SectionTitle("CPU load", "%"); LineChart(s.cpuHist, GTeal, maxV = 100f) } }
+        item { Glass { SectionTitle("CPU temperature", "\u00B0C"); LineChart(s.cpuTempHist, GRed) } }
+        item { Glass { SectionTitle("RAM in use", "%"); LineChart(s.ramHist, GViolet, maxV = 100f) } }
     }
 }
 
@@ -285,6 +319,7 @@ private fun AccuracySub(back: () -> Unit) {
         item {
             ActionRow(Icons.Outlined.DeleteSweep, GPink, "Reset Ashutool drain history", "Starts the 24 hour chart and averages again", {
                 BatteryLog.reset()
+                Session.reset(ctx)
                 toast(ctx, "History cleared")
             })
         }

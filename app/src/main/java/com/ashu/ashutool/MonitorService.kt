@@ -105,6 +105,8 @@ class MonitorService : Service() {
             handler.post { syncListener() }
             NetMode.warm(this)
             s.launch(Dispatchers.IO) {
+                // A small root helper outside the app that starts the service again if the phone stops it
+                Watchdog.ensure(this@MonitorService)
                 Sys.saveOriginal(this@MonitorService, Sys.policies())
                 Charge.recover(this@MonitorService)
                 Saver.restoreCpu(this@MonitorService)
@@ -122,6 +124,12 @@ class MonitorService : Service() {
             s.launch { speedLoop() }
         }
         return START_STICKY
+    }
+
+    /** The app was swiped away. If the phone stops the service too, the helper outside the app starts it again. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        Thread { Watchdog.ensure(this) }.start()
     }
 
     /** Games turn the screen. The bar and the floating pills are placed again for the new size. */
@@ -161,16 +169,22 @@ class MonitorService : Service() {
     private fun build(s: Snap): Notification {
         val (title, body) = statsLines(this, s)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        return NotificationCompat.Builder(this, CHANNEL)
+        val nb = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_bolt)
             .setContentTitle(title)
-            .setContentText(body.substringBefore('\n'))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentText(styledBody(body.substringBefore('\n')))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(styledBody(body)))
             .setContentIntent(open)
-            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+            .setColor(0xFF2DE2C0.toInt())
+            .setOngoing(true).setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+        val total = try { if (!Guard.safe && LockStore.bool(this, "n_on", true)) Session.view(this)?.totalMs else null } catch (e: Exception) { null }
+        if (total != null && total > 0L) {
+            // The small header: "Ashutool . Discharging . 27% . 9:00:44". The clock counts up by itself, the time since you unplugged.
+            nb.setSubText(statsHeader(this, s)).setWhen(System.currentTimeMillis() - total).setShowWhen(true).setUsesChronometer(true)
+        } else nb.setShowWhen(false)
+        return nb.build()
     }
 
     /** At most one update every five seconds, and once a minute while the screen is off. */
@@ -456,11 +470,11 @@ class MonitorService : Service() {
         while (currentCoroutineContext().isActive) {
             val a11y = AshuAccessibility.connected
             // The accessibility service is meant to be on. If the system dropped it, start it again, once a minute at most.
-            if (Monitor.screenOn && !a11y && !PaymentShield.engaged && LockStore.bool(this, "use_a11y", true) &&
+            if (Monitor.screenOn && !a11y && !PaymentShield.engaged && Root.a11yWanted(this) &&
                 System.currentTimeMillis() - lastEnsure > 60_000L
             ) {
                 lastEnsure = System.currentTimeMillis()
-                withContext(Dispatchers.IO) { if (Root.isGranted()) Root.ensureA11y(this@MonitorService) }
+                withContext(Dispatchers.IO) { if (Root.isGranted()) Root.reviveA11y(this@MonitorService) }
             }
             val need = LockStore.locked(this).isNotEmpty() || games.isNotEmpty() || Limits.all(this).isNotEmpty() || PaymentShield.engaged
             if (Monitor.screenOn && need && !a11y) {
@@ -499,6 +513,7 @@ class MonitorService : Service() {
             if (!Guard.safe && wanted) withContext(Dispatchers.IO) { Charge.enforce(this@MonitorService, Monitor.snap.value) }
             tryWatch()
             if (n % 10 == 0) withContext(Dispatchers.IO) { GameMode.games(this@MonitorService) }
+            if (n % 4 == 0) withContext(Dispatchers.IO) { Watchdog.ensure(this@MonitorService) }
         }
     }
 

@@ -9,12 +9,17 @@
 
 package com.ashu.ashutool
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.os.CancellationSignal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Backspace
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
@@ -36,9 +41,16 @@ import kotlinx.coroutines.delay
  * and to protect Ashutool itself. pkg == null means a screen that is not an app, shown with [title].
  * scrim is how strongly the background is dimmed. A blurred window behind needs a low value.
  * It never opens the system keyboard, so it works inside an overlay: PIN and recovery use the on-screen pad.
+ *
+ * Fingerprint: inside a real screen (an activity) the system prompt is shown here. Inside the overlay of the accessibility service
+ * it cannot be shown, so [onFingerprint] opens a screen that can. [autoFp] says whether the prompt comes by itself,
+ * null follows the setting.
  */
 @Composable
-fun LockPanel(pkg: String?, scrim: Float, onOk: () -> Unit, onCancel: () -> Unit, title: String = "Hidden apps") {
+fun LockPanel(
+    pkg: String?, scrim: Float, onOk: () -> Unit, onCancel: () -> Unit, title: String = "Hidden apps",
+    onFingerprint: (() -> Unit)? = null, autoFp: Boolean? = null
+) {
     val ctx = LocalContext.current
     val type = remember { LockStore.type(ctx) }
     val pinLen = remember { LockStore.pinLen(ctx) }
@@ -52,6 +64,28 @@ fun LockPanel(pkg: String?, scrim: Float, onOk: () -> Unit, onCancel: () -> Unit
     var err by remember(pkg, recovery) { mutableStateOf(false) }
     LaunchedEffect(err) { if (err) { delay(900); err = false } }
     val len = if (recovery) 8 else pinLen
+
+    // ---- fingerprint
+    val act = remember(ctx) {
+        var c: Context = ctx
+        while (c is ContextWrapper && c !is Activity) c = c.baseContext
+        c as? Activity
+    }
+    val fpOn = remember(pkg) { FingerAuth.enabled(ctx) && LockStore.hasCred(ctx) && (act != null || onFingerprint != null) }
+    var fpBusy by remember { mutableStateOf(false) }
+    var fpSignal by remember { mutableStateOf<CancellationSignal?>(null) }
+    fun fingerprint() {
+        if (!fpOn || recovery || fpBusy) return
+        if (act != null) {
+            fpBusy = true
+            fpSignal = FingerAuth.prompt(act, name, { fpBusy = false; onOk() }, { fpBusy = false })
+            if (fpSignal == null) fpBusy = false
+        } else onFingerprint?.invoke()
+    }
+    LaunchedEffect(pkg, autoFp) {
+        if (fpOn && (autoFp ?: FingerAuth.auto(ctx))) { delay(300); fingerprint() }
+    }
+    DisposableEffect(Unit) { onDispose { try { fpSignal?.cancel() } catch (_: Exception) {} } }
 
     fun press(d: String) {
         if (pin.length >= len || err) return
@@ -76,7 +110,9 @@ fun LockPanel(pkg: String?, scrim: Float, onOk: () -> Unit, onCancel: () -> Unit
             Spacer(Modifier.height(14.dp))
             Text(name, color = TextHi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(
-                if (recovery) "Enter your 8 digit recovery code" else if (type == 0) "Enter your PIN" else "Draw your pattern",
+                if (recovery) "Enter your 8 digit recovery code"
+                else if (type == 0) (if (fpOn) "Enter your PIN or use your fingerprint" else "Enter your PIN")
+                else (if (fpOn) "Draw your pattern or use your fingerprint" else "Draw your pattern"),
                 color = TextLo, fontSize = 14.sp
             )
             Spacer(Modifier.height(20.dp))
@@ -98,7 +134,9 @@ fun LockPanel(pkg: String?, scrim: Float, onOk: () -> Unit, onCancel: () -> Unit
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), modifier = Modifier.padding(vertical = 6.dp)) {
                         row.forEach { k ->
                             when (k) {
-                                "" -> Spacer(Modifier.size(66.dp))
+                                "" -> if (fpOn && !recovery) KeyBox(onClick = { fingerprint() }) {
+                                    Icon(Icons.Outlined.Fingerprint, "Fingerprint", tint = Accent)
+                                } else Spacer(Modifier.size(66.dp))
                                 "<" -> KeyBox(onClick = { if (pin.isNotEmpty()) pin = pin.dropLast(1) }) {
                                     Icon(Icons.AutoMirrored.Outlined.Backspace, "Delete", tint = TextHi)
                                 }
@@ -119,6 +157,11 @@ fun LockPanel(pkg: String?, scrim: Float, onOk: () -> Unit, onCancel: () -> Unit
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onCancel) { Text("Cancel", color = TextLo) }
+                if (fpOn && !keypad) TextButton(onClick = { fingerprint() }) {
+                    Icon(Icons.Outlined.Fingerprint, null, tint = Accent, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Fingerprint", color = Accent)
+                }
                 if (recovery) TextButton(onClick = { recovery = false }) { Text("Back", color = Accent) }
                 else if (LockStore.hasRecovery(ctx)) TextButton(onClick = { recovery = true }) { Text("Forgot?", color = Accent) }
             }

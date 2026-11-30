@@ -83,7 +83,8 @@ class IAct(
 )
 
 object IslandCfg {
-    var on by mutableStateOf(true)
+    /** Off by default. See [IslandSwitch]. */
+    var on by mutableStateOf(false)
     /** Keep the small black shape on screen when nothing is going on. */
     var idle by mutableStateOf(true)
     var w by mutableIntStateOf(120)
@@ -112,11 +113,13 @@ object IslandCfg {
     var notifText by mutableStateOf(true)
     var games by mutableStateOf(false)
     var landscape by mutableStateOf(false)
+    /** Messages (SMS and chat apps) come out of the island. */
+    var sms by mutableStateOf(true)
 
     fun load(c: Context) {
-        on = LockStore.bool(c, "isl_on", true)
+        on = LockStore.bool(c, "isl_on", false)
         idle = LockStore.bool(c, "isl_idle2", true)
-        w = LockStore.int(c, "isl_w", 120).coerceIn(80, 220)
+        w = LockStore.int(c, "isl_w", 120).coerceIn(50, 220)
         h = LockStore.int(c, "isl_h", 34).coerceIn(24, 52)
         top = LockStore.int(c, "isl_top", 10).coerceIn(0, 120)
         x = LockStore.int(c, "isl_x", 0).coerceIn(-160, 160)
@@ -138,6 +141,7 @@ object IslandCfg {
         notifText = LockStore.bool(c, "isl_notif_text", true)
         games = LockStore.bool(c, "isl_games", false)
         landscape = LockStore.bool(c, "isl_land", false)
+        sms = LockStore.bool(c, "isl_sms", true)
     }
 
     fun putInt(c: Context, key: String, v: Int) { LockStore.setInt(c, key, v); load(c) }
@@ -148,7 +152,7 @@ object IslandCfg {
     fun muted(c: Context): Set<String> = LockStore.set(c, "isl_block")
 
     /** True when the island needs the notification listener: for music and notifications. */
-    fun needsListener(c: Context): Boolean = LockStore.bool(c, "isl_on", true) &&
+    fun needsListener(c: Context): Boolean = LockStore.bool(c, "isl_on", false) &&
         (LockStore.bool(c, "isl_media", true) || LockStore.bool(c, "isl_notif", true))
 }
 
@@ -324,6 +328,8 @@ object IslandHub {
                 cat == Notification.CATEGORY_SERVICE || cat == Notification.CATEGORY_SYSTEM || cat == Notification.CATEGORY_STATUS
             ) return
             if (pkg in Safety.dialerPkgs(ctx)) return
+            // Messages come out of the island only when that is switched on
+            if (cat == Notification.CATEGORY_MESSAGE && !IslandCfg.sms) return
             // The app you are looking at does not need to tell you about itself
             if (pkg == Fg.pkg) return
             if (pkg in IslandCfg.muted(ctx)) return

@@ -1,5 +1,37 @@
 # Changelog
 
+## 4.2.0 - stays alive, a better notification, fingerprint lock, an optional island
+- **Closing the app no longer stops it.** Many phones treat a swipe in the recent apps as a force stop, which ended the notification, the app lock and
+  the island, and even took Ashutool out of the accessibility list. A tiny shell loop is now started through root, outside the app: one short check every
+  15 seconds, nothing in deep sleep, almost no memory. It starts the monitor service again and puts the accessibility service back (unless you switched it
+  off yourself). Switch: Notification > "Keep running after the app is closed". The app is also added to the background allow list at start.
+- **Screen on and screen off are right now.** The totals are saved every few seconds and loaded again after a restart, and the time the app was away is filled
+  in from the screen events of Android, so a swipe no longer restarts them at zero (which is what showed "screen on 100%"). Each one now also shows the
+  **percent of battery it used**, for example "Screen on: 18m 20s - 2%".
+- **The notification, in the way of Battery Guru.** The title is "Now: 868mA . 38C . 1h 22m left". The state, the level and a clock with the time since you
+  unplugged are in the small header ("Discharging . 27%"), and the names in the lines are bold. The processor comes first, then free memory ("Free RAM: 2.1 GB
+  out of 6.0 GB"), the frequency and governor, the drain now with the **24 hour** average, active and idle drain, **Screen On and Screen Off with the battery each used**
+  ("1h 53m 45s . 10.7% (483 mAh)"), deep sleep and awake. Three styles: **Standard**, **Minimal** (processor, drain, screen) and **Detailed** (every line explained, with
+  since unplugged, voltage, power and capacity). A line limit hides the least important lines first, the frequency and governor first, so it fits on every phone.
+  A card on the page explains every line.
+- **More graphs** in Drain and history: battery used in each hour of the last 24 hours, screen on minutes per hour, CPU load, CPU temperature and RAM use, next to
+  the ones that were there. New tiles for the battery used with the screen on and off.
+- **App lock:** a plain cover goes up in a few milliseconds before the lock screen is drawn, so the app is never seen. **Fingerprint unlock** (Android 9 and newer)
+  with two switches: show it automatically, or show a fingerprint button and ask only when tapped. The PIN or pattern always stays. A new switch decides whether Ashutool
+  starts the accessibility service by itself.
+- **Accessibility is optional.** "Start accessibility by itself" can be switched off in the Island tab and the lock settings, and a button turns it off at once. When
+  you turn it off in the system settings, Ashutool notices and stops turning it back on.
+- **The Dynamic Island is off by default** and asks before it is switched on, because an accessibility service that is always on can use more RAM and warm the phone.
+  Switching it off stops everything it started and turns the accessibility service off too, when nothing else needs it.
+- **Island:** the width can go down to 50. Every slider has a minus and a plus button for one step at a time (hold to keep going). The call bar was redone: a
+  round badge with the first letter of the caller, "Incoming call" with a pulse, big Decline and Answer buttons with text, labelled Speaker, Mute and End call, and
+  small answer, decline and end buttons right on the bar. New options: calls only in the island (the phone's own call screen stays away) and SMS and chat messages from the island.
+- **Mark as game** lists only apps that look like games. **Restore** in the Removed tab works: an app you install is saved before it is removed and its data is kept, and
+  when a restore cannot work the reason is shown, with a Forget button.
+- **A calmer look.** Smaller corners on cards, chips and buttons, no gloss on buttons, a lighter title. A new Home header. The game panel got icons on its numbers,
+  groups with headings and a heat colour.
+- Only one launcher icon, Ashutool. The separate "Ashu Games" icon is gone.
+
 ## 4.1.0 - banking apps, a notification like the best kernel managers, a busier island
 - **Google Pay and banking apps work again.** They refuse to run while any accessibility service is on. Ashutool now switches its own
   accessibility service off through root while Google Pay, PhonePe, Paytm, BHIM or a banking app is in front, and on again when you leave

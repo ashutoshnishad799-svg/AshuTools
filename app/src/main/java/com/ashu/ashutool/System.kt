@@ -11,6 +11,10 @@ package com.ashu.ashutool
 
 import android.app.ActivityManager
 import android.content.Context
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Rect
@@ -692,79 +696,168 @@ private fun batteryExtras(ctx: Context, s: Snap): List<String> {
     return out
 }
 
-/** The time as hours, minutes and seconds, like "15h 44m 12s". */
+/** The time as hours, minutes and seconds, like "1h 53m 45s". */
 private fun hms(ms: Long): String {
     val t = (ms / 1000L).coerceAtLeast(0L)
     return "${t / 3600}h ${(t % 3600) / 60}m ${t % 60}s"
 }
 
-private fun pct(part: Long, whole: Long): String = if (whole <= 0L) "0%" else "%.1f%%".format(part * 100.0 / whole)
+private fun pct1(part: Long, whole: Long): String = if (whole <= 0L) "0.0%" else "${"%.1f".format(part * 100.0 / whole)}%"
 
 /**
- * Title and body for the live notification, in the way of the best kernel managers: one line with the battery, the
- * temperature and the current, then lines with the drain while the screen is on and off, how long the screen was on and
- * off since the last charge and how much of the off time the phone slept deeply, then the processor and the memory.
+ * One line of the notification. [rank] says how important it is: when there is no room the lines with the highest number go
+ * first. [text] is the line in Standard and Minimal style, [detail] the same line explained, for Detailed style.
+ * A line with an empty [text] exists only in Detailed style.
+ */
+private class NRow(val rank: Int, val text: String, val detail: String = text)
+
+/** The small line next to the app name at the top of the notification, like "Discharging . 27% . 3.2 W". */
+fun statsHeader(ctx: Context, s: Snap): String {
+    val b = s.batt
+    val state = if (b.status == "-" || b.status == "Unknown") (if (b.charging) "Charging" else "Discharging") else b.status
+    val watt = if (LockStore.bool(ctx, "n_watt", true) && b.mv > 0) " \u2022 ${"%.1f".format(Math.abs(b.ma) * b.mv / 1_000_000f)} W" else ""
+    return "$state \u2022 ${b.level}%$watt"
+}
+
+/** Makes the name before the colon of each line bold, so the notification reads like a small table. */
+fun styledBody(body: String): CharSequence {
+    val sb = SpannableStringBuilder()
+    body.split('\n').forEachIndexed { i, line ->
+        if (i > 0) sb.append('\n')
+        val start = sb.length
+        sb.append(line)
+        val c = line.indexOf(':')
+        if (c in 1..24) sb.setSpan(StyleSpan(Typeface.BOLD), start, start + c + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    return sb
+}
+
+/**
+ * Title and body for the live notification, in the way of Battery Guru and Franco Kernel Manager, with Ashutool's own additions.
+ *
+ * Title: the current, the temperature and the time left ("Now: 868mA . 38C . 1h 22m left"). The state ("Discharging"), the level
+ * and the time since you unplugged are in the small header, see [statsHeader] and the service.
+ *
+ * Style (n_mode): 0 Standard, 1 Minimal, 2 Detailed.
+ *  - Standard: the processor first, then free memory, frequency and governor, the drain now and over 24 hours, active and idle
+ *    drain, screen on and screen off with the battery each used, deep sleep and awake. At most [n_lines] lines (8 by default,
+ *    0 for all): when there are more, the least important go first, the frequency and governor first.
+ *  - Minimal: only the processor, the drain and the screen on and off.
+ *  - Detailed: every line, each one explained, and a few more (since unplug, voltage and capacity). No limit.
  * Used by the service and by the preview card. Network speed is not here: it lives in the status bar only.
  */
 fun statsLines(ctx: Context, s: Snap): Pair<String, String> {
     if (Guard.safe) return "Ashutool safe mode" to "Auto features are paused. Open Settings to resume."
     if (!LockStore.bool(ctx, "n_on", true)) return "Ashutool is running" to "Tap to open"
     val b = s.batt
-    val head = ArrayList<String>()
-    if (LockStore.bool(ctx, "n_batt", true)) {
-        head += "${b.level}%"
-        head += "${"%.0f".format(b.tempC)}\u00B0C"
-        val watt = if (LockStore.bool(ctx, "n_watt", true) && b.mv > 0) " (${"%.1f".format(Math.abs(b.ma) * b.mv / 1_000_000f)} W)" else ""
-        head += "${if (b.charging) "Charging" else "Discharging"} ${Math.abs(b.ma)} mA$watt"
-    }
-    val title = if (head.isEmpty()) "Ashutool is running" else head.joinToString(" \u00B7 ")
-    val rows = ArrayList<String>()
+    val mode = LockStore.int(ctx, "n_mode", 0)
+    val rate = s.ratePh
     val v = try { Session.view(ctx) } catch (e: Exception) { null }
-    if (v != null && !v.charging) {
-        // Drain: how much of the battery went while the screen was on and how much while it was off, per hour
-        val drop = (v.startLevel - v.level).coerceAtLeast(0)
-        val onH = v.onMs / 3_600_000f
-        val offH = v.offMs / 3_600_000f
-        val used = v.onMah + v.offMah
-        if (LockStore.bool(ctx, "n_drain", true)) {
-            if (v.hasMah && used > 0f && drop > 0) {
-                val onDrop = drop * v.onMah / used
-                val offDrop = drop - onDrop
-                val active = if (onH >= 0.03f) "%.2f%%/hr".format(onDrop / onH) else "measuring"
-                val idle = if (offH >= 0.03f) "%.2f%%/hr".format(offDrop / offH) else "measuring"
-                rows += "Active drain: $active \u00B7 idle drain: $idle"
-            } else {
-                val r = s.ratePh
-                rows += if (r == null) "Drain: measuring" else "Drain: ${"%.2f".format(Math.abs(r))}%/hr"
+    val cap = if (b.estMah > 0) b.estMah else b.designMah
+
+    val title = if (!LockStore.bool(ctx, "n_batt", true)) "Ashutool is running" else {
+        val t = ArrayList<String>()
+        t += "Now: ${Math.abs(b.ma)}mA"
+        t += "${"%.0f".format(b.tempC)}\u00B0C"
+        if (LockStore.bool(ctx, "n_remain", true) && rate != null && Math.abs(rate) > 0.05f) {
+            t += if (rate < 0f) "${hoursText(b.level / -rate)} left"
+            else if (b.level < 100) "${hoursText((100 - b.level) / rate)} to full" else "Full"
+        }
+        t.joinToString(" \u2022 ")
+    }
+
+    val rows = ArrayList<NRow>()
+
+    // 1. The processor comes first
+    val cpuStd = ArrayList<String>()
+    val cpuDet = ArrayList<String>()
+    if (LockStore.bool(ctx, "n_cpu", true)) { cpuStd += "CPU: ${s.cpu.toInt()}%"; cpuDet += "CPU load: ${s.cpu.toInt()}%" }
+    if (LockStore.bool(ctx, "n_temp", true)) { cpuStd += "${s.cpuTemp.toInt()}\u00B0C"; cpuDet += "CPU temp: ${s.cpuTemp.toInt()}\u00B0C" }
+    if (LockStore.bool(ctx, "n_ram", true)) { cpuStd += "RAM ${s.ramPct.toInt()}%"; cpuDet += "RAM used: ${s.ramPct.toInt()}%" }
+    if (cpuStd.isNotEmpty()) rows += NRow(1, cpuStd.joinToString(" \u2022 "), cpuDet.joinToString(" \u2022 "))
+    if (LockStore.bool(ctx, "n_ram_free", true) && s.ramTotalMb > 0L) {
+        val free = "${"%.1f".format((s.ramTotalMb - s.ramUsedMb).coerceAtLeast(0L) / 1024f)} GB out of ${"%.1f".format(s.ramTotalMb / 1024f)} GB"
+        rows += NRow(2, "Free RAM: $free", "Free RAM: $free (the rest is in use)")
+    }
+    if (LockStore.bool(ctx, "n_freq", true)) {
+        val mhz = (s.cores.maxOfOrNull { it.khz } ?: 0) / 1000
+        val gov = if (s.gov != "-" && s.gov.isNotEmpty()) s.gov else ""
+        rows += NRow(
+            5, "Core max: $mhz MHz" + (if (gov.isNotEmpty()) " \u2022 $gov" else ""),
+            "Fastest core: $mhz MHz" + (if (gov.isNotEmpty()) " \u2022 Governor: $gov (how the CPU picks its speed)" else "")
+        )
+    }
+
+    // 2. Drain now and over 24 hours, then with the screen on and off
+    if (LockStore.bool(ctx, "n_drain", true)) {
+        if (b.charging) {
+            if (rate != null && rate > 0.05f) {
+                val r = "+${"%.1f".format(rate)}%/h"
+                rows += NRow(1, "Charging: $r", "Charge rate: $r (battery filling)")
+            }
+        } else {
+            val now = if (rate == null) "measuring" else "${"%.1f".format(Math.abs(rate))}%/h"
+            val day = if (s.avg24 > 0f) "${"%.1f".format(s.avg24)}%/h" else "-"
+            rows += NRow(1, "Drain: $now \u2022 24h: $day", "Drain now: $now \u2022 24 hour average: $day (${"%.0f".format(s.drain24)}% used in 24 h)")
+            val sv = v
+            if (sv != null && !sv.charging && (sv.onMs >= 180_000L || sv.offMs >= 180_000L)) {
+                fun per(ms: Long, mahV: Float, drop: Int): String {
+                    if (ms < 180_000L) return "measuring"
+                    val used = if (sv.hasMah && cap > 0 && mahV >= 0f) mahV / cap * 100f else drop.toFloat()
+                    return "${"%.1f".format(used / (ms / 3_600_000f))}%/h"
+                }
+                val a = per(sv.onMs, sv.onMah, sv.onDrop)
+                val i = per(sv.offMs, sv.offMah, sv.offDrop)
+                rows += NRow(3, "Active: $a \u2022 Idle: $i", "Active drain: $a with the screen on \u2022 Idle drain: $i with it off")
             }
         }
-        // The share of the battery that the screen used, since the last charge
-        if (LockStore.bool(ctx, "n_screen", true) && v.hasMah && used > 0f && drop > 0) {
-            val onDrop = drop * v.onMah / used
-            rows += "Screen-on usage: ${"%.1f".format(onDrop)}% of the battery (${"%.0f".format(100f * v.onMah / used)}% of what was used)"
+    }
+
+    // 3. Screen on and off, with the share of the battery each one used, then deep sleep and awake
+    if (v != null && v.totalMs > 0L && LockStore.bool(ctx, "n_screen", true)) {
+        fun used(mahV: Float, drop: Int): String =
+            if (v.charging) ""
+            else if (v.hasMah && cap > 0 && mahV >= 0f) " \u2022 ${"%.1f".format(mahV / cap * 100f)}% (${mahV.toInt()} mAh)"
+            else " \u2022 $drop%"
+        fun perHour(ms: Long, mahV: Float, drop: Int): String {
+            if (v.charging || ms < 600_000L) return ""
+            val p = if (v.hasMah && cap > 0 && mahV >= 0f) mahV / cap * 100f else drop.toFloat()
+            return " \u2022 ${"%.1f".format(p / (ms / 3_600_000f))}%/h"
+        }
+        val on = hms(v.onMs) + used(v.onMah, v.onDrop)
+        val off = hms(v.offMs) + used(v.offMah, v.offDrop)
+        rows += NRow(1, "Screen On: $on", "Screen On (screen lit): $on${perHour(v.onMs, v.onMah, v.onDrop)}")
+        rows += NRow(1, "Screen Off: $off", "Screen Off (screen dark): $off${perHour(v.offMs, v.offMah, v.offDrop)}")
+        val asleep = v.deepMs + v.awakeMs
+        if (asleep > 0L) {
+            val deep = "${hms(v.deepMs)} \u2022 ${pct1(v.deepMs, asleep)}"
+            val awake = "${hms(v.awakeMs)} \u2022 ${pct1(v.awakeMs, asleep)}"
+            rows += NRow(2, "Deep sleep: $deep", "Deep sleep: $deep of the screen-off time (CPU fully asleep, best for the battery)")
+            rows += NRow(2, "Awake: $awake", "Awake: $awake of the screen-off time (CPU kept running)")
+        }
+        if (!v.charging) rows += NRow(6, "", "Since unplugged: ${hms(v.totalMs)} \u2022 ${v.startLevel}% to ${b.level}%")
+    }
+    if (b.mv > 0) {
+        rows += NRow(
+            6, "",
+            "Battery: ${"%.2f".format(b.mv / 1000f)} V \u2022 ${"%.1f".format(Math.abs(b.ma) * b.mv / 1_000_000f)} W \u2022 health ${b.health}" +
+                (if (cap > 0) " \u2022 about $cap mAh" else "")
+        )
+    }
+    if (LockStore.bool(ctx, "n_storage", false)) rows += NRow(4, "Free storage: ${"%.1f".format(s.freeGb)} GB", "Free storage: ${"%.1f".format(s.freeGb)} GB on the data partition")
+
+    // Which lines are shown. Detailed shows all and explains them, Minimal only the main ones, Standard fits the phone.
+    val shown = ArrayList(rows)
+    if (mode != 2) shown.removeAll { it.text.isEmpty() }
+    if (mode == 1) shown.removeAll { it.rank > 1 }
+    val limit = LockStore.int(ctx, "n_lines", 8)
+    if (mode == 0 && limit > 0) {
+        while (shown.size > limit) {
+            val worst = shown.maxOf { it.rank }
+            shown.removeAt(shown.indexOfLast { it.rank == worst })
         }
     }
-    if (v != null && v.totalMs > 0L && LockStore.bool(ctx, "n_screen", true)) {
-        rows += "Screen on: ${hms(v.onMs)} (${pct(v.onMs, v.totalMs)})"
-        rows += "Screen off: ${hms(v.offMs)} (${pct(v.offMs, v.totalMs)})"
-        val asleep = (v.deepMs + v.awakeMs).coerceAtLeast(1L)
-        rows += "Deep sleep: ${hms(v.deepMs)} (${pct(v.deepMs, asleep)})"
-        rows += "Awake: ${hms(v.awakeMs)} (${pct(v.awakeMs, asleep)})"
-    }
-    // How long the battery lasts at this rate
-    val rate = s.ratePh
-    if (LockStore.bool(ctx, "n_remain", true) && rate != null && Math.abs(rate) > 0.05f) {
-        rows += if (rate < 0f) "About ${hoursText(b.level / -rate)} left at this rate"
-        else if (b.level < 100) "About ${hoursText((100 - b.level) / rate)} to full" else "Fully charged"
-    }
-    val live = ArrayList<String>()
-    if (LockStore.bool(ctx, "n_cpu", true)) live += "CPU ${s.cpu.toInt()}%"
-    if (LockStore.bool(ctx, "n_temp", true)) live += "${s.cpuTemp.toInt()}\u00B0C"
-    if (LockStore.bool(ctx, "n_ram", true)) live += "RAM ${s.ramPct.toInt()}%"
-    if (live.isNotEmpty()) rows += live.joinToString(" \u00B7 ")
-    if (LockStore.bool(ctx, "n_freq", true)) rows += "Core max ${(s.cores.maxOfOrNull { it.khz } ?: 0) / 1000} MHz"
-    if (LockStore.bool(ctx, "n_storage", false)) rows += "Free storage ${"%.1f".format(s.freeGb)} GB"
-    return title to rows.joinToString("\n").ifEmpty { "Tap to open" }
+    return title to shown.joinToString("\n") { if (mode == 2) it.detail else it.text }.ifEmpty { "Tap to open" }
 }
 
 

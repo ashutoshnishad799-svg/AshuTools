@@ -10,13 +10,13 @@ Free and open source, GNU GPL v3.0 or later. See [LICENSE](LICENSE) and [NOTICE]
 ## What it does
 - **Monitor:** live CPU, memory, battery, thermal and network numbers, history graphs, app heat.
 - **Control:** CPU governor and frequency, memory and swap, charging limit, app standby and background rules.
-- **Apps:** app limits, reels blocker, app lock with PIN or pattern, hidden apps vault, firewall.
+- **Apps:** app limits, reels blocker, app lock with PIN, pattern or fingerprint, hidden apps vault, firewall.
 - **Games:** game launcher, edge game bar with three profiles (standard, performance, battery saver), FPS meter, game mode (nothing is automatic until you turn it on), screen recording, a glass side panel with game tools (5G / 4G, sound mode, volume panel, DND, popups, clear RAM, screenshot, record and more).
-- **Dynamic Island:** a small black shape at the top of the screen, over every app, that grows into a card that goes nearly edge to edge. It shows calls (caller name, Answer, Decline), music and video (cover, wave, seek bar, controls), charging and low battery, a running screen recording (with Stop), sound mode and notifications. A light coloured **edge** (Aurora, Rainbow, Accent, Flow) and three kinds of motion (Bouncy, Smooth, Snappy). The window never changes size and only the area of the island can be touched, so it stays smooth and never blocks what is under it. Tap to open, swipe up to close, swipe sideways for the next song or the next thing, press and hold to open the app.
+- **Dynamic Island (optional, off by default, asks before it is switched on):** a small black shape at the top of the screen, over every app, that grows into a card that goes nearly edge to edge. It shows calls (caller name, Answer, Decline), music and video (cover, wave, seek bar, controls), charging and low battery, a running screen recording (with Stop), sound mode and notifications. A light coloured **edge** (Aurora, Rainbow, Accent, Flow) and three kinds of motion (Bouncy, Smooth, Snappy). The window never changes size and only the area of the island can be touched, so it stays smooth and never blocks what is under it. Tap to open, swipe up to close, swipe sideways for the next song or the next thing, press and hold to open the app.
   Eight themes, edge effects, four shapes, four animation feels, fully adjustable size and place. With two things at once the second is a small bubble, tap it to swap.
 - **Calls:** compact call banner with the caller's name and floating call controls while you play.
 - **Quick settings tiles:** 5G / 4G (instant, shows 5G or 4G on the tile), Sound (ring, vibrate and silent in one tile) and Volume (opens the Ashutool volume panel in three sizes). Optional network speed in the status bar.
-- **Battery notification:** level, current and watts, drain rate, idle drain, screen time, time left, and more, each with its own switch.
+- **Battery notification:** level, current and watts, CPU and free RAM, drain per hour and over 24 hours, screen on and off with the percent of battery each used, deep sleep, time left, and more, each with its own switch. Full or Minimal style.
 - **Looks:** 19 themes, Nebula by default, glass strength, optional animated background, optional real blur on Android 12 and newer.
 - **Backup:** export and import your settings.
 

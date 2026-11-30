@@ -124,19 +124,59 @@ object Apps {
 
     fun clearData(ctx: Context, pkg: String) = !Safety.isProtected(ctx, pkg) && Root.ok("pm clear $pkg")
 
-    /** Removes the app for the current user only. The APK stays on the system partition and can be restored. */
+    private fun backupDir(pkg: String) = "/sdcard/Ashutool/removed/$pkg"
+
+    /**
+     * Removes the app for the current user only. A system app stays on the system partition and can be brought back at once.
+     * An app you installed is deleted by the system, so a copy of its APK files is saved first, and its data is kept, so it
+     * can be installed again from the Removed tab exactly as it was.
+     */
     fun uninstall(ctx: Context, pkg: String): Boolean {
         if (Safety.isProtected(ctx, pkg)) return false
-        val r = Root.ok("pm uninstall --user 0 $pkg")
+        val paths = Root.run("pm path $pkg").map { it.trim().removePrefix("package:") }.filter { it.endsWith(".apk") }
+        val onSystem = paths.isEmpty() || paths.any { !it.startsWith("/data/app") }
+        var keep = false
+        if (!onSystem) {
+            val dir = backupDir(pkg)
+            Root.ok("rm -rf $dir", "mkdir -p $dir")
+            keep = Root.ok(*paths.map { "cp ${Root.q(it)} $dir/" }.toTypedArray()) &&
+                Root.run("ls $dir/*.apk 2>/dev/null").size >= paths.size
+        }
+        val r = Root.ok(if (keep) "pm uninstall -k --user 0 $pkg" else "pm uninstall --user 0 $pkg")
         if (r) LockStore.setSet(ctx, "removed", LockStore.set(ctx, "removed") + pkg)
         return r
     }
 
-    fun restore(ctx: Context, pkg: String): Boolean {
-        if (!Safety.validPkg(pkg)) return false
-        val r = Root.ok("cmd package install-existing --user 0 $pkg")
-        if (r) LockStore.setSet(ctx, "removed", LockStore.set(ctx, "removed") - pkg)
-        return r
+    /** Brings a removed app back. An empty text means it worked, otherwise the text says why it did not. */
+    fun restoreWhy(ctx: Context, pkg: String): String {
+        if (!Safety.validPkg(pkg)) return "Not a valid app name"
+        val dir = backupDir(pkg)
+        val saved = Root.run("ls $dir/*.apk 2>/dev/null").any { it.trim().endsWith(".apk") }
+        val ok: Boolean
+        var why = ""
+        if (saved) {
+            val tmp = "/data/local/tmp/ashu_restore"
+            Root.ok("rm -rf $tmp", "mkdir -p $tmp", "cp $dir/*.apk $tmp/", "chmod 644 $tmp/*.apk")
+            val out = Root.out("pm install-multiple -r -d $tmp/*.apk")
+            Root.ok("rm -rf $tmp")
+            ok = out.any { it.contains("Success", ignoreCase = true) }
+            if (!ok) why = out.lastOrNull { it.isNotBlank() }?.trim()?.take(100) ?: "The install failed"
+            if (ok) Root.ok("rm -rf $dir")
+        } else {
+            val out = Root.out("cmd package install-existing --user 0 $pkg")
+            ok = out.any { it.contains("installed for user", ignoreCase = true) }
+            if (!ok) why = "No saved copy of this app exists, it was removed before Ashutool kept copies. Install it again from where you got it, then tap Forget."
+        }
+        if (ok) LockStore.setSet(ctx, "removed", LockStore.set(ctx, "removed") - pkg)
+        return if (ok) "" else why
+    }
+
+    fun restore(ctx: Context, pkg: String): Boolean = restoreWhy(ctx, pkg).isEmpty()
+
+    /** Takes an app off the Removed list without restoring it. */
+    fun forget(ctx: Context, pkg: String) {
+        LockStore.setSet(ctx, "removed", LockStore.set(ctx, "removed") - pkg)
+        if (Safety.validPkg(pkg)) Root.run("rm -rf ${backupDir(pkg)}")
     }
 
     /** mode 0 freezes the app, mode 1 hides it completely. */

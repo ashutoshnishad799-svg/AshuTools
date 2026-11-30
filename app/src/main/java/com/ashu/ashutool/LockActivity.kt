@@ -21,9 +21,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Fallback lock screen, used only when the instant-lock accessibility service is off. */
+/**
+ * A full lock screen of its own. It is used when the instant-lock accessibility service is off, and for the fingerprint:
+ * the system fingerprint prompt can only be shown from a real screen, so the cover of the accessibility service opens this
+ * one when you tap the fingerprint button (or at once, when the fingerprint is set to show by itself).
+ */
 class LockActivity : ComponentActivity() {
     private var pkg by mutableStateOf("")
+    private var fpNow by mutableStateOf(false)
+
+    companion object {
+        /** The app this screen is unlocking right now, or null. The cover of the accessibility service waits while it is set. */
+        @Volatile var active: String? = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,10 +44,11 @@ class LockActivity : ComponentActivity() {
             navigationBarStyle = if (dark) SystemBarStyle.dark(AColor.TRANSPARENT) else SystemBarStyle.light(AColor.TRANSPARENT, AColor.TRANSPARENT)
         )
         pkg = intent.getStringExtra("pkg") ?: run { finish(); return }
+        fpNow = intent.getBooleanExtra("fp", false)
         setContent {
             AshuTheme {
                 Aurora {
-                    LockPanel(pkg, 0f, onOk = { LockStore.unlocked = pkg; finish() }, onCancel = { goHome() })
+                    LockPanel(pkg, 0f, onOk = { unlocked() }, onCancel = { goHome() }, autoFp = if (fpNow) true else null)
                 }
             }
         }
@@ -49,6 +60,25 @@ class LockActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra("pkg")?.let { pkg = it }
+        fpNow = intent.getBooleanExtra("fp", false)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        active = pkg
+        // This screen is in front now, so the cover of the accessibility service steps aside
+        AshuAccessibility.instance?.pauseLock()
+    }
+
+    override fun onStop() {
+        if (active == pkg) active = null
+        super.onStop()
+    }
+
+    private fun unlocked() {
+        LockStore.unlocked = pkg
+        AshuAccessibility.instance?.markUnlocked(pkg)
+        finish()
     }
 
     private fun goHome() {
