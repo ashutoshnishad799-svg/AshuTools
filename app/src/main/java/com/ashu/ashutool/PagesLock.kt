@@ -42,6 +42,11 @@ private fun LockMain(open: (String) -> Unit) {
     var openRow by remember { mutableStateOf<String?>(null) }
     var net by remember { mutableStateOf(LockStore.netModes(ctx)) }
     val a11y = AshuAccessibility.connected
+    var askA11y by remember { mutableStateOf(false) }
+    // Opening the page with locked apps and instant lock off: ask once per start of the app
+    LaunchedEffect(Unit) {
+        if (!lockAskDismissed && LockStore.locked(ctx).isNotEmpty() && !AshuAccessibility.connected) askA11y = true
+    }
     val shown = remember(apps, query, filter, locked) {
         (apps ?: emptyList()).filter {
             (when (filter) { 0 -> it.pkg in locked; 1 -> !it.system; else -> it.system }) &&
@@ -52,6 +57,11 @@ private fun LockMain(open: (String) -> Unit) {
     fun setLock(pkg: String, on: Boolean) {
         LockStore.setLocked(ctx, pkg, on)
         locked = LockStore.locked(ctx)
+        if (on && !AshuAccessibility.connected && LockStore.bool(ctx, "use_a11y", true)) {
+            // Instant lock needs accessibility: ask, and try to start it at once
+            askA11y = true
+            scope.launch(Dispatchers.IO) { if (Root.isGranted()) Root.ensureA11y(ctx) }
+        }
         val d = LockStore.int(ctx, "lock_def_net", 0)
         if (on && d != 0) { LockStore.setNetMode(ctx, pkg, d); net = LockStore.netModes(ctx); applyNet() }
     }
@@ -141,6 +151,37 @@ private fun LockMain(open: (String) -> Unit) {
             toast(ctx, "Lock saved")
         })
     }
+    if (askA11y) AlertDialog(
+        onDismissRequest = { askA11y = false; lockAskDismissed = true },
+        containerColor = DialogBg, titleContentColor = TextHi, textContentColor = TextLo,
+        title = { Text("Turn on instant lock?") },
+        text = {
+            Text(
+                "Instant lock needs the accessibility service. With it the lock covers an app the moment it opens. " +
+                    "Without it the lock comes late and can miss apps. Ashutool turns it on with root. You can turn it off again in the Island tab or in the lock settings."
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                askA11y = false
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) {
+                        LockStore.setBool(ctx, "use_a11y", true)
+                        Watchdog.syncFlags(ctx)
+                        Root.setA11y(ctx, true)
+                    }
+                    if (ok) toast(ctx, "Instant lock is on")
+                    else {
+                        toast(ctx, "Turn Ashutool on in Accessibility")
+                        try {
+                            ctx.startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (_: Exception) {}
+                    }
+                }
+            }) { Text("Turn on", color = Accent) }
+        },
+        dismissButton = { TextButton(onClick = { askA11y = false; lockAskDismissed = true }) { Text("Later", color = TextLo) } }
+    )
 }
 
 @Composable
@@ -313,3 +354,7 @@ private fun HideSettings(back: () -> Unit) {
         }
     }
 }
+
+
+/** Set when "Later" was chosen in the instant lock question, so it is not asked again until the app starts again. */
+private var lockAskDismissed = false

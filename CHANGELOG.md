@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.2.1 - simple mode, a new game bar, instant lock question
+- **Simple mode** (Settings, Appearance): no colours at all. Flat grey cards, plain icons, pure black or white. It follows dark or light, and the game panel and the island follow it.
+- **Calmer icons.** The glossy gradient icons are now flat tiles with one colour and a thin rim.
+- **Game bar:** a new default style, Grip (a slim dark glass pill with three dots). On a light theme the bar is black by default and the game panel opens black. Both can still be changed.
+- **Instant lock asks.** When you lock an app and the accessibility service is off, a question appears with Turn on, and Ashutool tries to start it at once. The same question appears when the App lock page opens with locked apps and instant lock off.
+
 ## 4.2.0 - stays alive, a better notification, fingerprint lock, an optional island
 - **Closing the app no longer stops it.** Many phones treat a swipe in the recent apps as a force stop, which ended the notification, the app lock and
   the island, and even took Ashutool out of the accessibility list. A tiny shell loop is now started through root, outside the app: one short check every

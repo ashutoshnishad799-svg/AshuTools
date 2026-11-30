@@ -314,9 +314,9 @@ class Overlay(private val ctx: Context) : LifecycleOwner, SavedStateRegistryOwne
 
 // ================================================================ Bar designs
 
-val BarColors = listOf(Color.White, Color(0xFF2DE2C0), Color(0xFF4D8DFF), Color(0xFFFF7AC0), Color(0xFFFFC14D))
-val BarColorNames = listOf("White", "Teal", "Blue", "Pink", "Amber")
-val BarStyles = listOf("Pill", "Dots", "Glass capsule", "Neon line", "Orb", "Edge tab", "Gradient")
+val BarColors = listOf(Color.White, Color(0xFF2DE2C0), Color(0xFF4D8DFF), Color(0xFFFF7AC0), Color(0xFFFFC14D), Color(0xFF111111))
+val BarColorNames = listOf("White", "Teal", "Blue", "Pink", "Amber", "Black")
+val BarStyles = listOf("Pill", "Dots", "Glass capsule", "Neon line", "Orb", "Edge tab", "Gradient", "Grip")
 
 private fun DrawScope.chevron(cx: Float, cy: Float, s: Float, edge: Int, col: Color) {
     val p = Path()
@@ -373,6 +373,19 @@ fun DrawScope.drawBar(style: Int, col: Color, a: Float, edge: Int, vw: Float, vl
             drawCircle(Brush.linearGradient(listOf(c.copy(alpha = 0.55f * a), c.copy(alpha = 0.18f * a))), d / 2f, ctr)
             drawCircle(c, d / 2f, ctr, style = Stroke(2.2f))
             drawCircle(c, d * 0.11f, ctr)
+        }
+        7 -> {
+            // A slim dark glass pill with a fine rim and a small grip of three dots. Dark colours get a white rim, so it shows on any game.
+            val lum = col.red * 0.299f + col.green * 0.587f + col.blue * 0.114f
+            val ink = (if (lum < 0.35f) Color.White else col).copy(alpha = a)
+            drawRoundRect(Color.Black.copy(alpha = 0.58f * a), tl, rs, rad)
+            drawRoundRect(ink.copy(alpha = 0.55f * a), tl, rs, rad, style = Stroke(1.2f))
+            val dr = minOf(bw, bh) * 0.16f
+            val gap = dr * 3.4f
+            for (i in -1..1) {
+                val p = if (vertical) Offset(mid.x, mid.y + gap * i) else Offset(mid.x + gap * i, mid.y)
+                drawCircle(ink, dr, p)
+            }
         }
         6 -> {
             val g = Palette.cur.primary
@@ -443,8 +456,10 @@ class GameSidebar(private val ctx: Context) {
 
     private fun reload() {
         edge = LockStore.int(ctx, "g_edge", 1).coerceIn(0, 3)
-        style = LockStore.int(ctx, "g_style", 0).coerceIn(0, BarStyles.size - 1)
-        colorIdx = LockStore.int(ctx, "g_color", 0).coerceIn(0, BarColors.size - 1)
+        style = LockStore.int(ctx, "g_style", 7).coerceIn(0, BarStyles.size - 1)
+        // Not chosen yet: white on a dark theme, black on a light theme
+        val savedColor = LockStore.int(ctx, "g_color", -1)
+        colorIdx = if (savedColor < 0) (if (Palette.cur.dark) 0 else 5) else savedColor.coerceIn(0, BarColors.size - 1)
         alphaPct = LockStore.int(ctx, "g_alpha", 90).coerceIn(30, 100)
         barW = LockStore.int(ctx, "g_w", 7).coerceIn(3, 20)
         barH = LockStore.int(ctx, "g_h", 88).coerceIn(30, 260)
@@ -554,6 +569,7 @@ class GameSidebar(private val ctx: Context) {
         Monitor.boost = false
         closing = false
         dragging = false
+        Palette.forceDark = false
         overlay.remove()
     }
 
@@ -561,6 +577,8 @@ class GameSidebar(private val ctx: Context) {
         if (!alive || expanded) return
         expanded = true
         open = false
+        // On a light theme the game panel is black
+        if (!Palette.cur.dark) Palette.forceDark = true
         Monitor.boost = true
         Monitor.kick(ctx)
         overlay.show(panelParams(), { closePanel() }) { Content() }
@@ -574,6 +592,7 @@ class GameSidebar(private val ctx: Context) {
         handler.postDelayed({
             closing = false
             Monitor.boost = false
+            Palette.forceDark = false
             if (!alive) return@postDelayed
             expanded = false
             showHandle()

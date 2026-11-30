@@ -62,6 +62,12 @@ object Palette {
     var auto by mutableStateOf(true)
     var systemDark by mutableStateOf(true)
 
+    /** Simple mode: no colours. Flat cards, plain icons, black and white with grey. Follows dark or light. */
+    var simple by mutableStateOf(false)
+
+    /** Set while the game panel is open on a light theme, so the panel is black. */
+    var forceDark by mutableStateOf(false)
+
     /** Glass strength multiplier, 0.6 to 1.6 */
     var glass by mutableFloatStateOf(1f)
 
@@ -125,7 +131,14 @@ object Palette {
         // Warm amber and rose light, dark glass
         Pal("Gold", true, false, c(0xFFFFF8EC), c(0xFFCDB894), c(0xFF1A1308), c(0xFFFBBF24),
             c(0xFF090705), c(0xFF1B1209), c(0xFF140B10), c(0xFFF59E0B), c(0xFFEF4444), c(0xFF8B5CF6), 0.40f,
-            Grad(c(0xFFFDE047), c(0xFFF59E0B)), Grad(c(0xFFFCA5A5), c(0xFFFBBF24)), 0.16f, 0.06f, 0.44f, 0.06f, 0.24f, true)
+            Grad(c(0xFFFDE047), c(0xFFF59E0B)), Grad(c(0xFFFCA5A5), c(0xFFFBBF24)), 0.16f, 0.06f, 0.44f, 0.06f, 0.24f, true),
+        // Simple mode, the last two: keep them at the end of the list, see [cur]
+        Pal("Simple dark", true, true, c(0xFFF3F4F6), c(0xFF9CA3AF), c(0xFF111113), c(0xFFE5E7EB),
+            c(0xFF0A0A0B), c(0xFF0A0A0B), c(0xFF0A0A0B), c(0xFF0A0A0B), c(0xFF0A0A0B), c(0xFF0A0A0B), 0f,
+            Grad(c(0xFFE5E7EB), c(0xFFC4C8D0)), Grad(c(0xFFD1D5DB), c(0xFFB4BAC4)), 0.07f, 0.03f, 0.20f, 0.05f, 0.10f),
+        Pal("Simple light", false, true, c(0xFF111827), c(0xFF6B7280), c(0xFFFFFFFF), c(0xFF6B7280),
+            c(0xFFF6F6F7), c(0xFFF6F6F7), c(0xFFF6F6F7), c(0xFFF6F6F7), c(0xFFF6F6F7), c(0xFFF6F6F7), 0f,
+            Grad(c(0xFFD1D5DB), c(0xFFB8BEC8)), Grad(c(0xFFE5E7EB), c(0xFFCDD1D8)), 0.06f, 0.02f, 0.18f, 0.05f, 0.10f)
     )
 
     /** Themes used when following the system. Slate is the older default and is still in the list. */
@@ -137,12 +150,18 @@ object Palette {
     const val PURE_WHITE = 2
 
     /** Following the system: pure black in dark mode and pure white in light mode. The other themes stay in the list to pick. */
-    val cur: Pal get() = if (auto) themes[if (systemDark) PURE_BLACK else PURE_WHITE] else themes[mode.coerceIn(0, themes.size - 1)]
+    val cur: Pal get() {
+        val picked = if (auto) themes[if (systemDark) PURE_BLACK else PURE_WHITE] else themes[mode.coerceIn(0, themes.size - 1)]
+        val dark = forceDark || picked.dark
+        if (simple) return if (dark) themes[themes.size - 2] else themes[themes.size - 1]
+        return if (forceDark) themes[PURE_BLACK] else picked
+    }
 
     fun load(ctx: Context) {
         mode = LockStore.int(ctx, "theme", PURE_BLACK).coerceIn(0, themes.size - 1)
         auto = LockStore.bool(ctx, "theme_auto", true)
         systemDark = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        simple = LockStore.bool(ctx, "ui_simple", false)
         animated = LockStore.bool(ctx, "anim_bg", true)
         realBlur = LockStore.bool(ctx, "glass_blur", false)
         glass = LockStore.int(ctx, "glass_x", 100).coerceIn(60, 160) / 100f
@@ -164,12 +183,12 @@ val Danger = Color(0xFFFF6B8B)
 /** Brand gradients follow the theme. Only status colours (green, amber, red) stay fixed. */
 val GTeal: Grad get() = Palette.cur.primary
 val GViolet: Grad get() = Palette.cur.secondary
-val GGreen = Grad(Color(0xFF9BF27A), Color(0xFF1FD6B0))
-val GFire = Grad(Color(0xFFFFC14D), Color(0xFFFF6A5C))
+val GGreen: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFF9BF27A), Color(0xFF1FD6B0))
+val GFire: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFFFFC14D), Color(0xFFFF6A5C))
 val GPink: Grad get() = Palette.cur.secondary
 val GBlue: Grad get() = Palette.cur.secondary
 val GCyan: Grad get() = Palette.cur.primary
-val GRed = Grad(Color(0xFFFF8A5C), Color(0xFFFF4D6D))
+val GRed: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFFFF8A5C), Color(0xFFFF4D6D))
 
 /** Backdrop for every screen. Gradient themes get slow drifting glow orbs, flat themes stay still. */
 @Composable

@@ -149,27 +149,18 @@ fun Glass(
     )
 }
 
+/** A flat icon on a soft tile, one colour, one thin rim. In Simple mode it is grey and has no colour at all. */
 @Composable
 fun GradIcon(icon: ImageVector, grad: Grad, size: Dp = 40.dp) {
     val shape = RoundedCornerShape(size * 0.26f)
+    val simple = Palette.simple
     Box(
         Modifier.size(size).clip(shape)
-            .background(Brush.linearGradient(listOf(grad.a.copy(alpha = 0.20f), grad.b.copy(alpha = 0.08f))))
-            .border(1.dp, Brush.linearGradient(listOf(grad.a.copy(alpha = 0.55f), grad.b.copy(alpha = 0.15f))), shape),
+            .background(if (simple) Surf2 else grad.a.copy(alpha = 0.14f))
+            .border(1.dp, if (simple) Line else grad.a.copy(alpha = 0.30f), shape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            icon, null, tint = Color.White,
-            modifier = Modifier.size(size * 0.5f)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithCache {
-                    val br = Brush.linearGradient(listOf(grad.a, grad.b), start = Offset.Zero, end = Offset(this.size.width, this.size.height))
-                    onDrawWithContent {
-                        drawContent()
-                        drawRect(br, blendMode = BlendMode.SrcIn)
-                    }
-                }
-        )
+        Icon(icon, null, tint = if (simple) TextHi else grad.a, modifier = Modifier.size(size * 0.5f))
     }
 }
 

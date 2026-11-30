@@ -353,8 +353,8 @@ private fun SidebarSub(back: () -> Unit) {
 @Composable
 private fun StyleSub(back: () -> Unit) {
     val ctx = LocalContext.current
-    var style by remember { mutableIntStateOf(LockStore.int(ctx, "g_style", 0)) }
-    var color by remember { mutableIntStateOf(LockStore.int(ctx, "g_color", 0)) }
+    var style by remember { mutableIntStateOf(LockStore.int(ctx, "g_style", 7)) }
+    var color by remember { mutableIntStateOf(LockStore.int(ctx, "g_color", -1).let { if (it < 0) (if (Palette.cur.dark) 0 else 5) else it }) }
     Page("Bar style", "Pick a design and colour", GViolet, Icons.Outlined.AutoAwesome, onBack = back) {
         item {
             Glass {
@@ -566,6 +566,16 @@ private fun LookSub(back: () -> Unit) {
     var anim by remember { mutableStateOf(Palette.animated) }
     fun pick(i: Int) { Palette.auto = false; Palette.mode = i; LockStore.setBool(ctx, "theme_auto", false); LockStore.setInt(ctx, "theme", i) }
     Page("Appearance", Palette.cur.name, GViolet, Icons.Outlined.ColorLens, onBack = back) {
+        item {
+            SwitchRow(
+                Icons.Outlined.ColorLens, GViolet, "Simple mode",
+                "No colours. Flat grey cards, plain icons, pure black or white. It follows dark or light, and covers the game panel and the island too.",
+                Palette.simple
+            ) {
+                Palette.simple = it
+                LockStore.setBool(ctx, "ui_simple", it)
+            }
+        }
         item {
             SwitchRow(Icons.Outlined.ColorLens, GViolet, "Follow system", "Pure black in dark mode, pure white in light mode", Palette.auto) {
                 Palette.auto = it
