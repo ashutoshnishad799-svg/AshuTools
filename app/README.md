@@ -15,7 +15,7 @@ Bigger tabs have sub pages:
 - Usage: App limits with custom timing, Reels blocker (Instagram Reels, YouTube Shorts: block or daily limit).
 - Lock: PIN or pattern, instant overlay, blur behind, blur in recents, recovery code, gear for settings, protects Ashutool itself.
 - Hide: freeze or hide completely, vault by dial code (works without pressing call) or volume keys, gear for settings.
-- Island: the Dynamic Island, written for Ashutool and inspired by Smart Island (see README). A live picture of it, the power switch, the light edge (Off, Accent, Aurora,
+- Island: the Dynamic Island, off by default and asked about before it is switched on. A live picture of it, the power switch, the light edge (Off, Accent, Aurora,
   Rainbow, Flow, with a strength), the motion (Bouncy, Smooth, Snappy), size and place (width, height, distance from the top, left and right, overall size),
   what it shows (calls, music and video, charging, recording, sound mode, messages) and how it behaves (closes after, always show the black shape, tick on touch,
   show in games, show in landscape). It is drawn by the accessibility service, which root switches on. Music and messages are read through the notification listener.
