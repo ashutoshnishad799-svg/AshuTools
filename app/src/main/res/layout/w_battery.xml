@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_bg" />
+    <LinearLayout android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+        <TextView android:id="@+id/w_big" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="42sp" android:maxLines="1" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:fontFamily="sans-serif-light" />
+        <TextView android:id="@+id/w_sub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:layout_marginTop="2dp" />
+        <ProgressBar android:id="@+id/w_p1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/w_bar" android:layout_marginTop="4dp" />
+        <TextView android:id="@+id/w_sub2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:layout_marginTop="6dp" />
+    </LinearLayout>
+</FrameLayout>

@@ -179,6 +179,7 @@ class MonitorService : Service() {
             .setOngoing(true).setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+        NoticeKit.addActions(this, nb)
         val total = try { if (!Guard.safe && LockStore.bool(this, "n_on", true)) Session.view(this)?.totalMs else null } catch (e: Exception) { null }
         if (total != null && total > 0L) {
             // The small header: "Ashutool . Discharging . 27% . 9:00:44". The clock counts up by itself, the time since you unplugged.
@@ -195,6 +196,7 @@ class MonitorService : Service() {
         if (now - lastNotify < (if (!Monitor.screenOn) 110_000 else if (Monitor.uiVisible || Monitor.boost) 5000 else 20_000)) return
         lastNotify = now
         nm.notify(ID, build(s))
+        try { CpuNotice.update(this, nm, s); HomeWidgets.tickStats(this) } catch (_: Exception) {}
         if (!Guard.safe) scope?.launch(Dispatchers.IO) { Saver.auto(this@MonitorService, s) }
     }
 
@@ -377,8 +379,8 @@ class MonitorService : Service() {
         while (currentCoroutineContext().isActive) {
             val game = Fg.game
             val barOn = LockStore.bool(this, "sp_on", false) && game == null && !Guard.safe
-            val fpsOn = LockStore.bool(this, "g_fps", true)
-            val spdOn = LockStore.bool(this, "g_hud_speed", true)
+            val fpsOn = LockStore.bool(this, "g_fps", false)
+            val spdOn = LockStore.bool(this, "g_hud_speed", false)
             // The readout is only for a game you can see. A launcher or any other app in front means it is not.
             val front = Fg.pkg
             val gameVisible = game != null && (front == null || front == game || front in games || isTransient(front))

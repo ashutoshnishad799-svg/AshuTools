@@ -703,7 +703,7 @@ class GameSidebar(private val ctx: Context) {
                 try { Settings.System.getInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS).toFloat() } catch (e: Exception) { 128f }
             )
         }
-        var fpsOn by remember { mutableStateOf(LockStore.bool(ctx, "g_fps", true)) }
+        var fpsOn by remember { mutableStateOf(LockStore.bool(ctx, "g_fps", false)) }
         var touches by remember { mutableStateOf(false) }
         var net by remember { mutableStateOf(NetMode.known(ctx)) }
         var ringer by remember { mutableIntStateOf(Ringer.mode(ctx)) }

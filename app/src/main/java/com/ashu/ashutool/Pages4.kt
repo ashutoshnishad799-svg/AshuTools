@@ -321,8 +321,8 @@ private fun SidebarSub(back: () -> Unit) {
     Page("Sidebar", "Customize the bar", GTeal, Icons.Outlined.Widgets, onBack = back) {
         item { PrefSwitch("g_sidebar", true, Icons.Outlined.Widgets, GTeal, "Game sidebar", "Edge bar with stats and quick tools while you play") }
         item { PrefSwitch("rec_pill", true, Icons.Outlined.Videocam, GRed, "Recording timer on screen", "See-through timer with a stop button you can drag") }
-        item { PrefSwitch("g_fps", true, Icons.Outlined.Speed, GGreen, "FPS meter", "A small see-through FPS number in a corner while you play") }
-        item { PrefSwitch("g_hud_speed", true, Icons.Outlined.NetworkCheck, GCyan, "Speed in the same readout", "Download speed next to the FPS number") }
+        item { PrefSwitch("g_fps", false, Icons.Outlined.Speed, GGreen, "FPS meter", "A small see-through FPS number in a corner while you play") }
+        item { PrefSwitch("g_hud_speed", false, Icons.Outlined.NetworkCheck, GCyan, "Speed in the same readout", "Download speed next to the FPS number") }
         item {
             var pos by remember { mutableIntStateOf(LockStore.int(ctx, "g_hud_pos", 0)) }
             Glass {

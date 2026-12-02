@@ -140,6 +140,8 @@ fun HomePage(root: Boolean?, go: (P) -> Unit) {
             HomeDoor(Icons.Outlined.BatteryChargingFull, GGreen, "Battery", "Health and charging", P.BATTERY),
             HomeDoor(Icons.Outlined.Thermostat, GRed, "Heat", "Temperatures", P.THERMAL),
             HomeDoor(Icons.Outlined.Apps, GTeal, "Apps", "Manage your apps", P.MANAGER),
+            HomeDoor(Icons.Outlined.Memory, GViolet, "CPU", "Speed and cores", P.CPU),
+            HomeDoor(Icons.Outlined.Widgets, GCyan, "Widgets", "Home screen, tiles, tools", P.WIDGETS),
             HomeDoor(Icons.Outlined.Settings, GBlue, "Settings", "Look, alerts and more", P.SETTINGS)
         )
         doors.chunked(2).forEach { pair ->

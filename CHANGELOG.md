@@ -1,5 +1,23 @@
 # Changelog
 
+## 4.3.0 - home screen widgets, more control center tiles, notification tools
+- **Nine home screen widgets** (long-press the home screen, Widgets, Ashutool): clock in five styles (big digital, analog, stacked hours over minutes,
+  date card, world clock with your time and two cities), system stats (CPU, temperature, RAM, battery), battery, a tools grid with six buttons and a
+  tools bar with four. They are plain RemoteViews, so nothing runs for them in the background. The clocks are drawn by the launcher, the two stats
+  widgets are refreshed by the monitor service at most every 30 seconds, only while the screen is on, and only if one is on the home screen.
+- **New Widgets page** (More > Widgets, and a door on Home): widget theme (Dark, Light, Teal, Clear), background opacity, text size, 12 / 24 hour or
+  like the phone, seconds, the cities of the world clock, and what each tools button does.
+- **Eight new quick settings tiles** for the control center: **CPU** (temperature and load on the tile, tap for a window with every core), **Clean RAM**
+  (shows free memory), **Torch**, **Stay awake** (30 minute screen timeout, old one back on the next tap), **Dark mode**, **Refresh rate** (Auto, then
+  every rate the screen has, good for LineageOS), **Show touches** and **Animations** (1x, 0.5x, off).
+- **CPU temperature notification** (off by default): a second notification in the way of the battery one, with temperature and load in the title, every
+  core with its speed, and the hottest sensors. It is refreshed with the live notification, so it costs nothing extra.
+- **Buttons on the live notification:** up to three tools, Clean RAM, Torch and Sound by default, changeable on the Widgets page.
+- **Stats no longer reset when charging changes** (on by default, switch on the Widgets page). Screen on and screen off keep counting when you plug or
+  unplug. A Reset stats now button starts them again. Charging current is no longer counted as battery used.
+- **The game readout is off by default.** The FPS number and the speed next to it only show if you switch them on in the game panel or the sidebar settings.
+  A phone that already saved a choice keeps it.
+
 ## 4.2.2
 - **Fix:** opening the game panel no longer turns the whole app black. Only the panel is dark on a light theme, the rest of the app keeps its theme.
 - The game panel is more solid, so what is behind it no longer shows through the text.

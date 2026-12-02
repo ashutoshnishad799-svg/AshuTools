@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_bg" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="6dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <TextView android:id="@+id/w_b0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
+                android:background="@drawable/w_btn" android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="2" />
+                <TextView android:id="@+id/w_b1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
+                android:background="@drawable/w_btn" android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="2" />
+                <TextView android:id="@+id/w_b2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
+                android:background="@drawable/w_btn" android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="2" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
+                <TextView android:id="@+id/w_b3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
+                android:background="@drawable/w_btn" android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="2" />
+                <TextView android:id="@+id/w_b4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
+                android:background="@drawable/w_btn" android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="2" />
+                <TextView android:id="@+id/w_b5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
+                android:background="@drawable/w_btn" android:gravity="center" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="2" />
+            </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

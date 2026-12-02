@@ -212,7 +212,7 @@ object Session {
         val dt = (now - segAt).coerceAtLeast(0L)
         val dUp = (up - segUp).coerceIn(0L, dt)
         val c = counter(ctx)
-        val dUah = if (hasCounter && c > 0L && segUah > 0L) Math.abs(c - segUah) else 0L
+        val dUah = if (hasCounter && !charging && c > 0L && segUah > 0L) Math.abs(c - segUah) else 0L
         if (segOn) {
             onMs += dt
             onUah += dUah
@@ -273,7 +273,7 @@ object Session {
             awakeMs += awakeOff
             deepMs += offGap - awakeOff
             val c = counter(ctx)
-            val dUah = if (hasCounter && c > 0L && segUah > 0L) Math.abs(c - segUah) else 0L
+            val dUah = if (hasCounter && !charging && c > 0L && segUah > 0L) Math.abs(c - segUah) else 0L
             onUah += dUah * onGap / dt
             offUah += dUah * offGap / dt
             val drop = (lastLevel - level).coerceAtLeast(0)
@@ -301,7 +301,17 @@ object Session {
             if (restore(ctx)) valid = true
             if (valid && chg == charging) { fillGap(ctx, screenOn, level); save(ctx, true); return }
         }
-        if (!valid || chg != charging) { begin(ctx, chg, level, screenOn); return }
+        if (!valid || chg != charging) {
+            // "Keep stats when charging changes" (on by default): plugging in or out does not start the totals again
+            if (valid && LockStore.bool(ctx, "stats_keep", true)) {
+                fillGap(ctx, screenOn, level)
+                charging = chg
+                save(ctx, true)
+                return
+            }
+            begin(ctx, chg, level, screenOn)
+            return
+        }
         if (level < lastLevel) {
             val d = lastLevel - level
             if (segOn) onDrop += d else offDrop += d
@@ -336,7 +346,7 @@ object Session {
         val dt = (now - segAt).coerceAtLeast(0L)
         val dUp = (up - segUp).coerceIn(0L, dt)
         val c = counter(ctx)
-        val dUah = if (hasCounter && c > 0L && segUah > 0L) Math.abs(c - segUah) else 0L
+        val dUah = if (hasCounter && !charging && c > 0L && segUah > 0L) Math.abs(c - segUah) else 0L
         var on = onMs; var off = offMs; var deep = deepMs; var awake = awakeMs; var onU = onUah; var offU = offUah
         if (segOn) { on += dt; onU += dUah } else { off += dt; awake += dUp; deep += dt - dUp; offU += dUah }
         return View(

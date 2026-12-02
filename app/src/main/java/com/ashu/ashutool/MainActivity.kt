@@ -110,7 +110,8 @@ enum class P(val label: String, val icon: ImageVector) {
     DEVICE("Device", Icons.Outlined.Info),
     SETTINGS("Settings", Icons.Outlined.Settings),
     ISLAND("Island", Icons.Outlined.BlurOn),
-    SOUND("Sound", Icons.Outlined.MusicNote)
+    SOUND("Sound", Icons.Outlined.MusicNote),
+    WIDGETS("Widgets", Icons.Outlined.Widgets)
 }
 
 /**
@@ -122,7 +123,7 @@ enum class G(val label: String, val icon: ImageVector, val pages: List<P>) {
     ISLAND("Island", Icons.Outlined.BlurOn, listOf(P.ISLAND, P.SOUND)),
     GAMES("Games", Icons.Outlined.SportsEsports, listOf(P.GAMES, P.CALLS, P.USAGE)),
     PHONE("Phone", Icons.Outlined.Memory, listOf(P.BATTERY, P.POWER, P.CPU, P.MEMORY, P.THERMAL, P.NETWORK, P.STORAGE, P.DEVICE)),
-    MORE("More", Icons.Outlined.Apps, listOf(P.MANAGER, P.PROCESSES, P.LOCK, P.HIDE, P.NOTIFY, P.DISPLAY, P.SETTINGS));
+    MORE("More", Icons.Outlined.Apps, listOf(P.MANAGER, P.PROCESSES, P.LOCK, P.HIDE, P.NOTIFY, P.DISPLAY, P.WIDGETS, P.SETTINGS));
 
     companion object {
         fun of(p: P): G = entries.first { p in it.pages }
@@ -209,6 +210,7 @@ private fun PageHost(p: P, root: Boolean?, go: (P) -> Unit) {
         P.SETTINGS -> SettingsPage()
         P.ISLAND -> IslandPage()
         P.SOUND -> SoundPage()
+        P.WIDGETS -> WidgetsPage()
     }
 }
 
