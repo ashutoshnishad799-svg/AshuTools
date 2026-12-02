@@ -378,6 +378,7 @@ object LockStore {
     fun setInt(c: Context, k: String, v: Int) = sp(c).edit().putInt(k, v).apply()
     fun str(c: Context, k: String, d: String) = sp(c).getString(k, d) ?: d
     fun setStr(c: Context, k: String, v: String) = sp(c).edit().putString(k, v).apply()
+    fun remove(c: Context, vararg ks: String) { val e = sp(c).edit(); for (k in ks) e.remove(k); e.apply() }
     fun set(c: Context, k: String): Set<String> = sp(c).getStringSet(k, emptySet())?.toSet() ?: emptySet()
     fun setSet(c: Context, k: String, v: Set<String>) = sp(c).edit().putStringSet(k, v).apply()
 

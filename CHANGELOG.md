@@ -1,22 +1,24 @@
 # Changelog
 
-## 4.3.0 - home screen widgets, more control center tiles, notification tools
-- **Nine home screen widgets** (long-press the home screen, Widgets, Ashutool): clock in five styles (big digital, analog, stacked hours over minutes,
-  date card, world clock with your time and two cities), system stats (CPU, temperature, RAM, battery), battery, a tools grid with six buttons and a
-  tools bar with four. They are plain RemoteViews, so nothing runs for them in the background. The clocks are drawn by the launcher, the two stats
-  widgets are refreshed by the monitor service at most every 30 seconds, only while the screen is on, and only if one is on the home screen.
-- **New Widgets page** (More > Widgets, and a door on Home): widget theme (Dark, Light, Teal, Clear), background opacity, text size, 12 / 24 hour or
-  like the phone, seconds, the cities of the world clock, and what each tools button does.
-- **Eight new quick settings tiles** for the control center: **CPU** (temperature and load on the tile, tap for a window with every core), **Clean RAM**
-  (shows free memory), **Torch**, **Stay awake** (30 minute screen timeout, old one back on the next tap), **Dark mode**, **Refresh rate** (Auto, then
-  every rate the screen has, good for LineageOS), **Show touches** and **Animations** (1x, 0.5x, off).
-- **CPU temperature notification** (off by default): a second notification in the way of the battery one, with temperature and load in the title, every
-  core with its speed, and the hottest sensors. It is refreshed with the live notification, so it costs nothing extra.
-- **Buttons on the live notification:** up to three tools, Clean RAM, Torch and Sound by default, changeable on the Widgets page.
-- **Stats no longer reset when charging changes** (on by default, switch on the Widgets page). Screen on and screen off keep counting when you plug or
-  unplug. A Reset stats now button starts them again. Charging current is no longer counted as battery used.
-- **The game readout is off by default.** The FPS number and the speed next to it only show if you switch them on in the game panel or the sidebar settings.
-  A phone that already saved a choice keeps it.
+## 4.4.0 - widgets, CPU readout, fewer tabs, fixes
+- **Widgets, now 11.** Five clocks (digital, analog, stacked, date, world with AM/PM), system stats, battery, CPU usage, RAM, a tools grid and a tools bar.
+  Every widget asks for its look when you put it on the home screen (and again from Reconfigure): solid, glass, transparent (white or black text),
+  gradient, or rainbow that changes color by itself. Hand drawn icons, no emojis. The widget picker now shows real previews.
+- **CPU usage on screen.** See-through CPU and temperature text at the top of the screen. One tile, one tool button, one switch. It replaces the old
+  CPU window that could crash the notification.
+- **Tiles reduced to what a ROM does not have:** CPU usage, Clean RAM, Show touches (now instant), next to 5G / 4G, Sound and Volume. Torch, dark mode,
+  refresh rate and animations are gone, every ROM has them.
+- **Live notification:** no more rows of zeros while it starts, and a broken log can no longer stop the numbers. Buttons: Clean RAM, CPU, 5G / 4G.
+  The CPU notification now has its own switch in Alerts and a Turn off button. (Before, it was switched on by the CPU load line by mistake.)
+- **Alerts:** Screen on and off, and Deep sleep and awake, are two separate switches. Stats keep going when charging changes (switch and Reset button).
+  Shorter texts.
+- **Fewer tabs.** Apps, Lock, Hide and Network are one tab. Battery and Power, CPU and Thermal, Memory, Tasks and Storage, Settings, Display and Device too.
+- **New volume panel:** solid, flat, no blur.
+- **Removed what the ROM already does:** screen recording and screenshot in the game panel, speed in the status bar, the action log.
+- **About:** thanks to Abhijeet (@AGABHIG).
+- **Call speaker button** in the game panel uses the Android 12+ call route too.
+- **Smaller APK:** only English library strings, no dependency blob, fewer metadata files.
+
 
 ## 4.2.2
 - **Fix:** opening the game panel no longer turns the whole app black. Only the panel is dark on a light theme, the rest of the app keeps its theme.
@@ -36,7 +38,7 @@
 - **Screen on and screen off are right now.** The totals are saved every few seconds and loaded again after a restart, and the time the app was away is filled
   in from the screen events of Android, so a swipe no longer restarts them at zero (which is what showed "screen on 100%"). Each one now also shows the
   **percent of battery it used**, for example "Screen on: 18m 20s - 2%".
-- **The notification, in the way of Battery Guru.** The title is "Now: 868mA . 38C . 1h 22m left". The state, the level and a clock with the time since you
+- **The new notification.** The title is "Now: 868mA . 38C . 1h 22m left". The state, the level and a clock with the time since you
   unplugged are in the small header ("Discharging . 27%"), and the names in the lines are bold. The processor comes first, then free memory ("Free RAM: 2.1 GB
   out of 6.0 GB"), the frequency and governor, the drain now with the **24 hour** average, active and idle drain, **Screen On and Screen Off with the battery each used**
   ("1h 53m 45s . 10.7% (483 mAh)"), deep sleep and awake. Three styles: **Standard**, **Minimal** (processor, drain, screen) and **Detailed** (every line explained, with
@@ -66,7 +68,7 @@
   (switch: Island > Pause for payment apps). Other apps with an accessibility service, like MT Manager, still have to be switched off by hand.
 - **The island starts by itself.** Root now makes sure the accessibility service really runs: it is switched on at start, and if the system
   lists it but never starts it, it is taken out and put back. The monitor checks once a minute and starts it again if the system dropped it.
-- **A new live notification**, in the way of Franco Kernel Manager and Battery Guru: one line with the battery, the temperature and the current,
+- **A new live notification**, one line with the battery, the temperature and the current,
   then the drain while the screen is on and off in percent per hour, the screen on and off time with their share, deep sleep and awake, how much of the
   battery the screen used, the time left, and the processor and the memory. Plain text like theirs, so it shows on every ROM. Network speed is gone from it.
 - **Notifications blocked?** The notification page says so and offers to allow them. Phones without root are asked for the permission at the first start.

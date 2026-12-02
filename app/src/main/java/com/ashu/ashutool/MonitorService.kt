@@ -44,7 +44,7 @@ class MonitorService : Service() {
     private var callPill: CallPill? = null
     private var banner: IncomingBanner? = null
     private var hud: GameHud? = null
-    private var statusSpeed: StatusSpeed? = null
+    private var statusSpeed: CpuOverlay? = null
     private var watcher: CallWatcher? = null
     private var screenRx: BroadcastReceiver? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -96,7 +96,7 @@ class MonitorService : Service() {
             callPill = CallPill(this)
             banner = IncomingBanner(this)
             hud = GameHud(this)
-            statusSpeed = StatusSpeed(this)
+            statusSpeed = CpuOverlay(this)
             // The notification listener only runs while a game needs it. Until then it stays switched off.
             CallNames.set(this, false)
             registerScreen()
@@ -116,7 +116,7 @@ class MonitorService : Service() {
                 if (!Guard.safe) { GameMode.recover(this@MonitorService); Firewall.applyAll(this@MonitorService) }
                 handler.post { seedForeground(); reeval() }
             }
-            s.launch { Monitor.snap.collect { onSnap(it, nm) } }
+            s.launch { Monitor.snap.collect { try { onSnap(it, nm) } catch (_: Exception) {} } }
             s.launch { snapshotFlow { Recorder.running }.collect { onRecording(it) } }
             s.launch { housekeeping() }
             s.launch { poller() }
@@ -167,7 +167,8 @@ class MonitorService : Service() {
 
     // ---- notification
     private fun build(s: Snap): Notification {
-        val (title, body) = statsLines(this, s)
+        // Before the first reading there is nothing true to show, so no row of zeros
+        val (title, body) = if (s.ramTotalMb == 0L && !Guard.safe) "Ashutool is starting" to "Reading the phone..." else statsLines(this, s)
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val nb = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_bolt)
@@ -179,7 +180,7 @@ class MonitorService : Service() {
             .setOngoing(true).setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-        NoticeKit.addActions(this, nb)
+        try { NoticeKit.addActions(this, nb) } catch (_: Exception) {}
         val total = try { if (!Guard.safe && LockStore.bool(this, "n_on", true)) Session.view(this)?.totalMs else null } catch (e: Exception) { null }
         if (total != null && total > 0L) {
             // The small header: "Ashutool . Discharging . 27% . 9:00:44". The clock counts up by itself, the time since you unplugged.
@@ -376,9 +377,10 @@ class MonitorService : Service() {
         var rx = 0L
         var tx = 0L
         var at = 0L
+        var ovBoost = false
         while (currentCoroutineContext().isActive) {
             val game = Fg.game
-            val barOn = LockStore.bool(this, "sp_on", false) && game == null && !Guard.safe
+            val barOn = LockStore.bool(this, "cpu_ov", false) && !Guard.safe
             val fpsOn = LockStore.bool(this, "g_fps", false)
             val spdOn = LockStore.bool(this, "g_hud_speed", false)
             // The readout is only for a game you can see. A launcher or any other app in front means it is not.
@@ -388,6 +390,7 @@ class MonitorService : Service() {
             if (!Monitor.screenOn || (!barOn && !hudOn)) {
                 statusSpeed?.hide()
                 hud?.hide()
+                if (ovBoost) { ovBoost = false; Monitor.boost = false }
                 at = 0L
                 FpsMeter.reset()
                 withTimeoutOrNull(15_000) { speedWake.receive() }
@@ -396,12 +399,21 @@ class MonitorService : Service() {
             val now = SystemClock.elapsedRealtime()
             val nrx = TrafficStats.getTotalRxBytes()
             val ntx = TrafficStats.getTotalTxBytes()
-            if (at != 0L && nrx >= 0L && ntx >= 0L) {
+            if (hudOn && at != 0L && nrx >= 0L && ntx >= 0L) {
                 val dt = (now - at) / 1000f
                 if (dt > 0.2f) SpeedState.text = speedText(((nrx - rx) / dt).toLong(), ((ntx - tx) / dt).toLong(), LockStore.bool(this, "sp_both", false) && !hudOn)
             }
             rx = nrx; tx = ntx; at = now
-            if (barOn) statusSpeed?.show() else statusSpeed?.hide()
+            if (barOn) {
+                // The readout is live, so the monitor samples at its chosen speed while it is on
+                val sn = Monitor.snap.value
+                CpuState.text = if (sn.cpuTemp > 0f) "CPU ${sn.cpu.toInt()}%  ${sn.cpuTemp.toInt()}\u00B0C" else "CPU ${sn.cpu.toInt()}%"
+                if (!ovBoost) { ovBoost = true; Monitor.boost = true }
+                statusSpeed?.show()
+            } else {
+                statusSpeed?.hide()
+                if (ovBoost) { ovBoost = false; Monitor.boost = false }
+            }
             if (hudOn) {
                 HudState.showFps = fpsOn
                 HudState.showSpeed = spdOn

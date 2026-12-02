@@ -17,8 +17,8 @@ Free and open source, GNU GPL v3.0 or later.
 | **Apps** | App manager (stop, clean, remove, restore). App lock with PIN, pattern or fingerprint. Hidden apps vault. App limits. Reels blocker. Firewall. |
 | **Games** | Game launcher. Edge game bar with a tools panel: profiles, FPS, DND, popups, screen record, screenshot, 5G / 4G, clear RAM. |
 | **Dynamic Island** | Optional, off by default. Calls, music, charging, recording and messages at the top of the screen. |
-| **Calls and tiles** | Compact call banner. Quick settings tiles: 5G / 4G, sound mode, volume, CPU (with every core), clean RAM, torch, stay awake, dark mode, refresh rate, show touches, animations. |
-| **Widgets** | Nine home screen widgets: five clocks, system stats, battery, a tools grid and a tools bar. Look and buttons are set in More, Widgets. |
+| **Calls and tiles** | Compact call banner. Quick settings tiles: 5G / 4G, sound mode, volume, CPU usage on screen, clean RAM, show touches. |
+| **Widgets** | Eleven home screen widgets: five clocks, system stats, battery, CPU, RAM, a tools grid and a tools bar. Each one has its own look. |
 | **Looks** | 19 themes, glass strength, Simple mode with no colours. |
 | **Backup** | Export and import your settings. |
 

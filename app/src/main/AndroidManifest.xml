@@ -186,7 +186,7 @@
         <receiver
             android:name=".ClockDateWidget"
             android:exported="true"
-            android:label="Ashutool clock: date card">
+            android:label="Ashutool clock: date">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -232,6 +232,30 @@
         </receiver>
 
         <receiver
+            android:name=".CpuWidget"
+            android:exported="true"
+            android:label="Ashutool CPU usage">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cpu" />
+        </receiver>
+
+        <receiver
+            android:name=".RamWidget"
+            android:exported="true"
+            android:label="Ashutool RAM">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ram" />
+        </receiver>
+
+        <receiver
             android:name=".ToolsWidget"
             android:exported="true"
             android:label="Ashutool tools">
@@ -255,8 +279,22 @@
                 android:resource="@xml/widget_tools_bar" />
         </receiver>
 
+        <activity
+            android:name=".WidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".WidgetActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".CpuNoticeOffReceiver"
             android:exported="false" />
 
         <!-- More quick settings tiles -->
@@ -264,7 +302,7 @@
             android:name=".CpuTile"
             android:exported="true"
             android:icon="@drawable/ic_tile_cpu"
-            android:label="CPU"
+            android:label="CPU usage"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -283,59 +321,6 @@
         </service>
 
         <service
-            android:name=".TorchTile"
-            android:exported="true"
-            android:icon="@drawable/ic_tile_torch"
-            android:label="Torch"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
-                android:value="true" />
-        </service>
-
-        <service
-            android:name=".AwakeTile"
-            android:exported="true"
-            android:icon="@drawable/ic_tile_awake"
-            android:label="Stay awake"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
-                android:value="true" />
-        </service>
-
-        <service
-            android:name=".DarkTile"
-            android:exported="true"
-            android:icon="@drawable/ic_tile_dark"
-            android:label="Dark mode"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
-                android:value="true" />
-        </service>
-
-        <service
-            android:name=".HzTile"
-            android:exported="true"
-            android:icon="@drawable/ic_tile_hz"
-            android:label="Refresh rate"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <service
             android:name=".TouchTile"
             android:exported="true"
             android:icon="@drawable/ic_tile_touch"
@@ -347,17 +332,6 @@
             <meta-data
                 android:name="android.service.quicksettings.TOGGLEABLE_TILE"
                 android:value="true" />
-        </service>
-
-        <service
-            android:name=".AnimTile"
-            android:exported="true"
-            android:icon="@drawable/ic_tile_anim"
-            android:label="Animations"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
         </service>
     </application>
 </manifest>

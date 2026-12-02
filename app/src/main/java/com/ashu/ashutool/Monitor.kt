@@ -131,6 +131,9 @@ object Monitor {
         }
     }
 
+    /** One broken helper (a log, the session totals) must never leave the whole snapshot empty. */
+    private inline fun <T> safe(fallback: T, f: () -> T): T = try { f() } catch (e: Exception) { fallback }
+
     private fun push(list: ArrayList<Float>, v: Float): List<Float> {
         list.add(v)
         if (list.size > 60) list.removeAt(0)
@@ -203,16 +206,18 @@ object Monitor {
 
     /** Screen is off: battery only, no root commands. */
     private fun light(ctx: Context, old: Snap): Snap {
-        BatteryLog.init(ctx)
         val b = battery(ctx, 0L, 0L, -1, old.batt)
-        BatteryLog.add(b.level, b.charging)
-        CurrentLog.add(b)
-        Session.tick(ctx, b.charging, b.level, screenOn)
+        safe(Unit) {
+            BatteryLog.init(ctx)
+            BatteryLog.add(b.level, b.charging)
+            CurrentLog.add(b)
+            Session.tick(ctx, b.charging, b.level, screenOn)
+        }
         return old.copy(
             batt = b,
-            ratePh = BatteryLog.rate() ?: old.ratePh,
-            drain24 = BatteryLog.drain24(),
-            avg24 = BatteryLog.avg24(),
+            ratePh = safe(old.ratePh) { BatteryLog.rate() ?: old.ratePh },
+            drain24 = safe(old.drain24) { BatteryLog.drain24() },
+            avg24 = safe(old.avg24) { BatteryLog.avg24() },
             deepSleep = deep()
         )
     }
@@ -350,13 +355,15 @@ object Monitor {
         prevRx = rx; prevTx = tx; prevT = nowT
 
         // Drain rate, 24 hour history and per-app heat
-        BatteryLog.init(ctx)
-        BatteryLog.add(batt.level, batt.charging)
-        CurrentLog.add(batt)
-        Session.tick(ctx, batt.charging, batt.level, screenOn)
+        safe(Unit) {
+            BatteryLog.init(ctx)
+            BatteryLog.add(batt.level, batt.charging)
+            CurrentLog.add(batt)
+            Session.tick(ctx, batt.charging, batt.level, screenOn)
+        }
         val fullMah = full / 1000f
         val fallback = if (fullMah > 0f && batt.ma > 0) (batt.ma / fullMah * 100f) * (if (batt.charging) 1f else -1f) else null
-        AppThermal.record(ctx, cpuTemp, batt.tempC, cpu, elapsed)
+        safe(Unit) { AppThermal.record(ctx, cpuTemp, batt.tempC, cpu, elapsed) }
         val free = try { StatFs(Environment.getDataDirectory().path).availableBytes / 1073741824f } catch (e: Exception) { 0f }
 
         return Snap(
@@ -374,9 +381,9 @@ object Monitor {
             ramHist = push(ramH, ramPct),
             cpuTempHist = push(cTempH, cpuTemp),
             zones = zoneList,
-            ratePh = BatteryLog.rate() ?: fallback,
-            drain24 = BatteryLog.drain24(),
-            avg24 = BatteryLog.avg24(),
+            ratePh = safe(fallback) { BatteryLog.rate() ?: fallback },
+            drain24 = safe(0f) { BatteryLog.drain24() },
+            avg24 = safe(0f) { BatteryLog.avg24() },
             netDown = down,
             netUp = up,
             deepSleep = deep(),

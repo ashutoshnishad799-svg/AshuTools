@@ -733,7 +733,7 @@ fun styledBody(body: String): CharSequence {
 }
 
 /**
- * Title and body for the live notification, in the way of Battery Guru and Franco Kernel Manager, with Ashutool's own additions.
+ * Title and body for the live notification.
  *
  * Title: the current, the temperature and the time left ("Now: 868mA . 38C . 1h 22m left"). The state ("Discharging"), the level
  * and the time since you unplugged are in the small header, see [statsHeader] and the service.
@@ -814,7 +814,9 @@ fun statsLines(ctx: Context, s: Snap): Pair<String, String> {
     }
 
     // 3. Screen on and off, with the share of the battery each one used, then deep sleep and awake
-    if (v != null && v.totalMs > 0L && LockStore.bool(ctx, "n_screen", true)) {
+    val showScreen = LockStore.bool(ctx, "n_screen", true)
+    val showDeep = LockStore.bool(ctx, "n_deep", true)
+    if (v != null && v.totalMs > 0L && (showScreen || showDeep)) {
         fun used(mahV: Float, drop: Int): String =
             if (v.charging) ""
             else if (v.hasMah && cap > 0 && mahV >= 0f) " \u2022 ${"%.1f".format(mahV / cap * 100f)}% (${mahV.toInt()} mAh)"
@@ -826,16 +828,18 @@ fun statsLines(ctx: Context, s: Snap): Pair<String, String> {
         }
         val on = hms(v.onMs) + used(v.onMah, v.onDrop)
         val off = hms(v.offMs) + used(v.offMah, v.offDrop)
-        rows += NRow(1, "Screen On: $on", "Screen On (screen lit): $on${perHour(v.onMs, v.onMah, v.onDrop)}")
-        rows += NRow(1, "Screen Off: $off", "Screen Off (screen dark): $off${perHour(v.offMs, v.offMah, v.offDrop)}")
+        if (showScreen) {
+            rows += NRow(1, "Screen On: $on", "Screen On (screen lit): $on${perHour(v.onMs, v.onMah, v.onDrop)}")
+            rows += NRow(1, "Screen Off: $off", "Screen Off (screen dark): $off${perHour(v.offMs, v.offMah, v.offDrop)}")
+        }
         val asleep = v.deepMs + v.awakeMs
-        if (asleep > 0L) {
+        if (showDeep && asleep > 0L) {
             val deep = "${hms(v.deepMs)} \u2022 ${pct1(v.deepMs, asleep)}"
             val awake = "${hms(v.awakeMs)} \u2022 ${pct1(v.awakeMs, asleep)}"
             rows += NRow(2, "Deep sleep: $deep", "Deep sleep: $deep of the screen-off time (CPU fully asleep, best for the battery)")
             rows += NRow(2, "Awake: $awake", "Awake: $awake of the screen-off time (CPU kept running)")
         }
-        if (!v.charging) rows += NRow(6, "", "Since unplugged: ${hms(v.totalMs)} \u2022 ${v.startLevel}% to ${b.level}%")
+        if (showScreen && !v.charging) rows += NRow(6, "", "Since unplugged: ${hms(v.totalMs)} \u2022 ${v.startLevel}% to ${b.level}%")
     }
     if (b.mv > 0) {
         rows += NRow(
@@ -949,7 +953,17 @@ object Calls {
 
     @Suppress("DEPRECATION")
     fun setSpeaker(ctx: Context, on: Boolean) {
-        ctx.getSystemService(AudioManager::class.java).isSpeakerphoneOn = on
+        val am = ctx.getSystemService(AudioManager::class.java)
+        // Android 12 and later route a call by communication device; the old switch alone is ignored there
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            try {
+                if (on) {
+                    val dev = am.availableCommunicationDevices.firstOrNull { it.type == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                    if (dev != null) am.setCommunicationDevice(dev)
+                } else am.clearCommunicationDevice()
+            } catch (_: Exception) {}
+        }
+        am.isSpeakerphoneOn = on
         speaker = on
         speakerForced = on
     }

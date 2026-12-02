@@ -782,21 +782,6 @@ class GameSidebar(private val ctx: Context) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MiniTool(Icons.Outlined.PhotoCamera, null, "Shot", false, Modifier.weight(1f)) {
-                    closePanel()
-                    io.launch {
-                        delay(700)
-                        val f = "/sdcard/Pictures/Ashutool/ashu_${System.currentTimeMillis()}.png"
-                        say(if (Root.ok("mkdir -p /sdcard/Pictures/Ashutool", "screencap -p $f")) "Screenshot saved" else "Could not save")
-                    }
-                }
-                MiniTool(Icons.Outlined.Videocam, null, if (Recorder.running) "Stop" else "Record", Recorder.running, Modifier.weight(1f)) {
-                    if (Recorder.running) io.launch { Recorder.stop(); say("Recording saved") }
-                    else {
-                        closePanel()
-                        io.launch { delay(700); if (!Recorder.start()) say("Could not start recording") }
-                    }
-                }
                 MiniTool(Icons.Outlined.TouchApp, null, "Touches", touches, Modifier.weight(1f)) {
                     touches = !touches
                     io.launch { Root.ok("settings put system show_touches ${if (touches) 1 else 0}") }

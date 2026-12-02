@@ -122,12 +122,36 @@ enum class G(val label: String, val icon: ImageVector, val pages: List<P>) {
     HOME("Home", Icons.Outlined.Home, listOf(P.HOME)),
     ISLAND("Island", Icons.Outlined.BlurOn, listOf(P.ISLAND, P.SOUND)),
     GAMES("Games", Icons.Outlined.SportsEsports, listOf(P.GAMES, P.CALLS, P.USAGE)),
-    PHONE("Phone", Icons.Outlined.Memory, listOf(P.BATTERY, P.POWER, P.CPU, P.MEMORY, P.THERMAL, P.NETWORK, P.STORAGE, P.DEVICE)),
-    MORE("More", Icons.Outlined.Apps, listOf(P.MANAGER, P.PROCESSES, P.LOCK, P.HIDE, P.NOTIFY, P.DISPLAY, P.WIDGETS, P.SETTINGS));
+    PHONE("Phone", Icons.Outlined.Memory, listOf(P.BATTERY, P.CPU, P.MEMORY)),
+    MORE("More", Icons.Outlined.Apps, listOf(P.MANAGER, P.NOTIFY, P.WIDGETS, P.SETTINGS));
 
     companion object {
-        fun of(p: P): G = entries.first { p in it.pages }
+        fun of(p: P): G = entries.first { p.tab in it.pages }
     }
+}
+
+/**
+ * Pages that belong together are one tab with small tabs inside, so nothing is scattered:
+ * Apps (manage, lock, hide, network), Battery (battery, power), CPU (CPU, thermal), Memory (memory, tasks, storage),
+ * Settings (settings, display, device).
+ */
+val P.tab: P
+    get() = when (this) {
+        P.POWER -> P.BATTERY
+        P.THERMAL -> P.CPU
+        P.PROCESSES, P.STORAGE -> P.MEMORY
+        P.LOCK, P.HIDE, P.NETWORK -> P.MANAGER
+        P.DISPLAY, P.DEVICE -> P.SETTINGS
+        else -> this
+    }
+
+fun hubOf(tab: P): List<P> = when (tab) {
+    P.MANAGER -> listOf(P.MANAGER, P.LOCK, P.HIDE, P.NETWORK)
+    P.BATTERY -> listOf(P.BATTERY, P.POWER)
+    P.CPU -> listOf(P.CPU, P.THERMAL)
+    P.MEMORY -> listOf(P.MEMORY, P.PROCESSES, P.STORAGE)
+    P.SETTINGS -> listOf(P.SETTINGS, P.DISPLAY, P.DEVICE)
+    else -> listOf(tab)
 }
 
 @Composable
@@ -173,7 +197,7 @@ fun AshuApp(start: P) {
                     targetState = page,
                     modifier = Modifier.fillMaxSize(),
                     transitionSpec = {
-                        fun order(x: P) = G.of(x).ordinal * 100 + G.of(x).pages.indexOf(x)
+                        fun order(x: P) = G.of(x).ordinal * 100 + G.of(x).pages.indexOf(x.tab) * 10 + hubOf(x.tab).indexOf(x)
                         val dir = if (order(targetState) > order(initialState)) 1 else -1
                         (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * dir / 3 } + fadeIn(tween(260))) togetherWith
                             (slideOutHorizontally(tween(260)) { -it * dir / 4 } + fadeOut(tween(180)))
@@ -188,6 +212,19 @@ fun AshuApp(start: P) {
 
 @Composable
 private fun PageHost(p: P, root: Boolean?, go: (P) -> Unit) {
+    val hub = hubOf(p.tab)
+    if (hub.size > 1) {
+        Column(Modifier.fillMaxSize()) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(hub) { q -> Chip(q.label, q == p, GBlue) { go(q) } }
+            }
+            Box(Modifier.weight(1f)) { PageBody(p, root, go) }
+        }
+    } else PageBody(p, root, go)
+}
+
+@Composable
+private fun PageBody(p: P, root: Boolean?, go: (P) -> Unit) {
     when (p) {
         P.HOME -> HomePage(root, go)
         P.GAMES -> GamesPage()
@@ -218,13 +255,13 @@ private fun PageHost(p: P, root: Boolean?, go: (P) -> Unit) {
 @Composable
 private fun GroupTabs(g: G, page: P, onSelect: (P) -> Unit) {
     val state = rememberLazyListState()
-    LaunchedEffect(page) { state.animateScrollToItem(g.pages.indexOf(page).coerceAtLeast(0)) }
+    LaunchedEffect(page) { state.animateScrollToItem(g.pages.indexOf(page.tab).coerceAtLeast(0)) }
     LazyRow(
         state = state,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(g.pages) { p -> Chip(p.label, p == page, GTeal) { onSelect(p) } }
+        items(g.pages) { p -> Chip(p.label, p == page.tab, GTeal) { onSelect(p) } }
     }
 }
 

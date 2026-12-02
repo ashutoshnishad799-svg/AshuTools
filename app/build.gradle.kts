@@ -25,8 +25,8 @@ android {
         applicationId = "com.ashu.ashutool"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "4.3.0"
+        versionCode = 15
+        versionName = "4.4.0"
         // SHA-256 of the author's signing certificate. Set it when building the official release, see README.
         // Left empty, the app reports itself as a community build.
         buildConfigField("String", "CERT_SHA256", "\"${System.getenv("CERT_SHA256") ?: ""}\"")
@@ -61,6 +61,22 @@ android {
     }
     lint {
         checkReleaseBuilds = false
+    }
+    // Smaller APK: only English strings from the libraries, no dependency info blob, no metadata files nobody reads
+    androidResources {
+        localeFilters += listOf("en")
+    }
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+    packaging {
+        resources {
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}", "/META-INF/*.version", "/META-INF/*.kotlin_module.bak",
+                "/kotlin/**", "DebugProbesKt.bin", "kotlin-tooling-metadata.json"
+            )
+        }
     }
     buildFeatures {
         compose = true

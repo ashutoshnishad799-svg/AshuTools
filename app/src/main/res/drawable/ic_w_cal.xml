@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,6 L20,6 L20,20 L4,20 Z" /><path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M4,10.5 L20,10.5 M8,3.5 L8,7.5 M16,3.5 L16,7.5" /><path android:fillColor="#FFFFFFFF" android:pathData="M7.5,13 L10,13 L10,15.5 L7.5,15.5 Z M11,13 L13.5,13 L13.5,15.5 L11,15.5 Z M14.5,13 L17,13 L17,15.5 L14.5,15.5 Z" /></vector>

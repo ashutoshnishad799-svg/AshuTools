@@ -270,11 +270,6 @@ private fun GamesMain(open: (String) -> Unit) {
                 }
             }
         }
-        item {
-            SwitchRow(Icons.Outlined.Videocam, GRed, "Screen recording", "Floating timer with a stop button, also in the notification", Recorder.running) { on ->
-                scope.launch(Dispatchers.IO) { if (on) Recorder.start() else Recorder.stop() }
-            }
-        }
         item { NavRow(Icons.Outlined.Widgets, GTeal, "Sidebar", "Size, position, edge and opacity") { open("sidebar") } }
         item { NavRow(Icons.Outlined.AutoAwesome, GViolet, "Bar style", "Pick a design and colour for the bar") { open("style") } }
         item { NavRow(Icons.Outlined.Speed, GFire, "Game mode", "Performance, do not disturb, popups") { open("mode") } }
@@ -436,7 +431,6 @@ fun SettingsPage() = SubHost(
             "look" -> LookSub(back)
             "perm" -> PermSub(back)
             "safe" -> SafeSub(back)
-            "log" -> LogSub(back)
             else -> AboutSub(back)
         }
     }
@@ -446,40 +440,16 @@ fun SettingsPage() = SubHost(
 private fun SettingsMain(open: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var spOn by remember { mutableStateOf(LockStore.bool(ctx, "sp_on", false)) }
-    var spX by remember { mutableIntStateOf(LockStore.int(ctx, "sp_x", 36)) }
     Page("Settings", "Look, permissions and safety", GCyan, Icons.Outlined.Settings) {
         item { NavRow(Icons.Outlined.ColorLens, GViolet, "Appearance", "Themes, glass strength, animation") { open("look") } }
         item { NavRow(Icons.Outlined.AdminPanelSettings, GCyan, "Permissions", "Root, instant lock, usage, overlay, calls") { open("perm") } }
         item { NavRow(Icons.Outlined.Shield, GGreen, "Safety", "Safe mode, firewall, protections") { open("safe") } }
-        item { NavRow(Icons.Outlined.Terminal, GBlue, "Action log", "Every change made as root") { open("log") } }
         item { NavRow(Icons.Outlined.Info, GPink, "About Ashutool", "Version, developer and licence") { open("about") } }
-        item {
-            SwitchRow(
-                Icons.Outlined.NetworkCheck, GCyan, "Speed in the status bar",
-                "Network speed in the status bar, not in the notification panel. Off by default", spOn
-            ) { v ->
-                spOn = v
-                LockStore.setBool(ctx, "sp_on", v)
-                MonitorService.instance?.wakeSpeed()
-            }
-        }
-        if (spOn) item {
-            Glass {
-                SectionTitle("Where in the bar")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Left" to 22, "Left of camera" to 36, "Center" to 50, "Right" to 66).forEach { (n, v) ->
-                        Chip(n, spX == v, GCyan) { spX = v; LockStore.setInt(ctx, "sp_x", v); MonitorService.instance?.wakeSpeed() }
-                    }
-                }
-            }
-        }
-        if (spOn) item { PrefSwitch("sp_both", false, Icons.Outlined.SwapVert, GBlue, "Show upload too", "Both speeds, a little longer") }
         item {
             Glass {
                 Text("Backup and restore", color = TextHi, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Saves your settings to ${Backup.PATH}. Passwords, PINs and the vault code are never included.",
+                    "Saves your settings to a file, and puts them back after a reinstall. Passwords and PINs are never saved.",
                     color = TextLo, fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp)
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -692,22 +662,6 @@ private fun SafeSub(back: () -> Unit) {
     }
 }
 
-@Composable
-private fun LogSub(back: () -> Unit) {
-    var log by remember { mutableStateOf(Root.recent()) }
-    WhileVisible { while (true) { log = Root.recent(); delay(3000) } }
-    Page("Action log", "Last ${log.size} changes", GBlue, Icons.Outlined.Terminal, onBack = back) {
-        if (log.isEmpty()) item { Glass { Hint("Nothing has been changed yet.") } }
-        else item {
-            Glass {
-                log.forEach {
-                    Text(it, color = TextLo, fontSize = 10.sp, fontFamily = FontFamily.Monospace, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 2.dp))
-                }
-            }
-        }
-        item { Hint("Every change Ashutool makes as root is listed here. Reads are not logged.") }
-    }
-}
 
 @Composable
 private fun LicenseRow(name: String, licence: String) {
@@ -759,6 +713,24 @@ private fun AboutSub(back: () -> Unit) {
                 GradButton("Message on Telegram", GTeal, Icons.Outlined.ChatBubbleOutline) { openLink(ctx, Credits.TELEGRAM_URL) }
                 Spacer(Modifier.height(10.dp))
                 GlassButton(Icons.Outlined.CameraAlt, "Instagram ${Credits.TELEGRAM}") { openLink(ctx, Credits.INSTAGRAM_URL) }
+            }
+        }
+        item {
+            Glass {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GradIcon(Icons.Outlined.Favorite, GPink, 48.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Abhijeet", color = TextHi, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Special thanks", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Text(
+                    "A great help from the start: feature ideas, finding bugs, and the motivation and support to keep building this.",
+                    color = TextLo, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp)
+                )
+                Spacer(Modifier.height(12.dp))
+                GlassButton(Icons.Outlined.ChatBubbleOutline, "@AGABHIG on Telegram") { openLink(ctx, "https://t.me/AGABHIG") }
             }
         }
         item {

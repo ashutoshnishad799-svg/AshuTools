@@ -175,7 +175,6 @@ object VolumePanel {
         )
         lp.gravity = (if (side == 0) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
         lp.x = (4 * d).toInt()
-        Glassy.blur(app, lp, 40)
         open = true
         ov.show(lp, onOutside = { hide() }) { Content(app, mode, side, sliderW, sliderH, inCall) }
         if (!ov.isShown) open = false
@@ -241,14 +240,13 @@ object VolumePanel {
                     translationX = (1f - a) * 40f * (if (side == 0) -1f else 1f)
                 }
                 .clip(shape)
-                .then(Glassy.fill(pal, 0.26f))
-                .border(1.dp, Glassy.stroke(pal), shape)
+                .background(Color(0xFF15181D))
+                .border(1.dp, Color(0xFF2B3038), shape)
                 .padding(horizontal = 10.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
-                Modifier.size(if (mode == 0) 38.dp else 44.dp).clip(CircleShape).background(Accent.copy(alpha = 0.22f))
-                    .border(1.dp, Accent.copy(alpha = 0.5f), CircleShape)
+                Modifier.size(if (mode == 0) 38.dp else 44.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF262B33))
                     .pointerInput(Unit) {
                         detectTapGestures {
                             touch++
@@ -291,11 +289,11 @@ object VolumePanel {
     private fun VSlider(frac: Float, w: Dp, h: Dp, accent: Color, onChange: (Float) -> Unit, onDone: () -> Unit) {
         val change by rememberUpdatedState(onChange)
         val done by rememberUpdatedState(onDone)
-        val shape = RoundedCornerShape(w / 2)
+        val shape = RoundedCornerShape(16.dp)
         val f by animateFloatAsState(frac.coerceIn(0f, 1f), tween(90), label = "vf")
         Box(
             Modifier.size(w, h).clip(shape)
-                .background(Tint.copy(alpha = 0.16f))
+                .background(Color(0xFF262B33))
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragStart = { o -> change(1f - (o.y / size.height).coerceIn(0f, 1f)) },
@@ -310,7 +308,7 @@ object VolumePanel {
         ) {
             Box(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(f)
-                    .background(Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.55f))))
+                    .background(accent)
             )
         }
     }
