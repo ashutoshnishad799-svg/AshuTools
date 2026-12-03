@@ -17,13 +17,21 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.SystemClock
 import android.provider.AlarmClock
+import android.provider.CalendarContract
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import java.io.File
+import java.text.DateFormatSymbols
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
@@ -32,9 +40,10 @@ import kotlin.math.abs
 class QAction(val key: String, val icon: Int, val tint: Int, val label: String)
 
 /**
- * The home screen widgets. They are plain RemoteViews, so nothing extra runs in the background: the clocks are drawn by the
- * launcher, and the stats widgets are refreshed by the monitor service at most every 30 seconds while the screen is on,
- * and only when such a widget is on the home screen. Every widget keeps its own look (see [WidgetConfigActivity]).
+ * The home screen widgets. They are plain RemoteViews, so nothing runs in the background for them: the clocks are drawn by
+ * the launcher, the calendar is redrawn when the date changes, and the stats widgets are refreshed by the monitor service at
+ * most every 30 seconds while the screen is on, and only when such a widget is on the home screen.
+ * Every widget keeps its own look, see [WidgetConfigActivity].
  */
 object HomeWidgets {
     val POOL = listOf(
@@ -52,33 +61,39 @@ object HomeWidgets {
 
     /** City name to time zone, for the world clock. */
     val ZONES = listOf(
-        "UTC" to "UTC",
-        "London" to "Europe/London",
-        "Paris" to "Europe/Paris",
-        "Dubai" to "Asia/Dubai",
-        "Delhi" to "Asia/Kolkata",
-        "Singapore" to "Asia/Singapore",
-        "Tokyo" to "Asia/Tokyo",
-        "Sydney" to "Australia/Sydney",
-        "New York" to "America/New_York",
-        "Los Angeles" to "America/Los_Angeles"
+        "UTC" to "UTC", "London" to "Europe/London", "Paris" to "Europe/Paris", "Dubai" to "Asia/Dubai",
+        "Delhi" to "Asia/Kolkata", "Singapore" to "Asia/Singapore", "Tokyo" to "Asia/Tokyo",
+        "Sydney" to "Australia/Sydney", "New York" to "America/New_York", "Los Angeles" to "America/Los_Angeles"
     )
 
     private val kinds: List<Pair<String, Class<out AppWidgetProvider>>> = listOf(
+        "bold" to ClockBoldWidget::class.java,
+        "classic" to ClockClassicWidget::class.java,
+        "wide" to ClockWideWidget::class.java,
         "digital" to ClockDigitalWidget::class.java,
-        "analog" to ClockAnalogWidget::class.java,
         "stack" to ClockStackWidget::class.java,
+        "serif" to ClockSerifWidget::class.java,
+        "weekday" to WeekdayWidget::class.java,
         "date" to ClockDateWidget::class.java,
+        "compact" to DateCompactWidget::class.java,
+        "calendar" to CalendarWidget::class.java,
         "world" to ClockWorldWidget::class.java,
         "stats" to StatsWidget::class.java,
         "battery" to BatteryWidget::class.java,
         "cpu" to CpuWidget::class.java,
         "ram" to RamWidget::class.java,
         "tools" to ToolsWidget::class.java,
-        "toolsbar" to ToolsBarWidget::class.java
+        "toolsbar" to ToolsBarWidget::class.java,
+        "quote" to QuoteWidget::class.java,
+        "photo" to PhotoWidget::class.java
     )
 
-    // ---- the look of one widget: background, colour and text colour
+    fun kindOf(ctx: Context, id: Int): String? = try {
+        val name = AppWidgetManager.getInstance(ctx.applicationContext).getAppWidgetInfo(id)?.provider?.className
+        kinds.firstOrNull { it.second.name == name }?.first
+    } catch (e: Exception) { null }
+
+    // ---- the look of one widget
 
     const val BG_SOLID = 0
     const val BG_GLASS = 1
@@ -98,10 +113,18 @@ object HomeWidgets {
     }
 
     fun forget(ctx: Context, ids: IntArray) {
-        for (id in ids) LockStore.remove(ctx, "w${id}_bg", "w${id}_th", "w${id}_tx")
+        for (id in ids) {
+            LockStore.remove(ctx, "w${id}_bg", "w${id}_th", "w${id}_tx", "w${id}_sec", "w${id}_num", "w${id}_q", "w${id}_qa")
+            try { photoFile(ctx, id).delete() } catch (_: Exception) {}
+        }
     }
 
+    private val WHITE = 0xFFFFFFFF.toInt()
+
     private class Look(val fg: Int, val dim: Int, val accent: Int)
+
+    private val LIGHT_TEXT = Look(WHITE, 0xCCFFFFFF.toInt(), 0xFF22D3EE.toInt())
+    private val DARK_TEXT = Look(0xFF101418.toInt(), 0xFF4B5560.toInt(), 0xFF0E7490.toInt())
 
     private fun skin(ctx: Context, v: RemoteViews, id: Int, main: IntArray, dim: IntArray = IntArray(0), accent: IntArray = IntArray(0)): Look {
         val st = style(ctx, id)
@@ -109,20 +132,20 @@ object HomeWidgets {
         var bgColor = 0
         var alpha = 255
         var res = R.drawable.w_bg
-        var look = Look(0xFFFFFFFF.toInt(), 0xCCFFFFFF.toInt(), 0xFF22D3EE.toInt())
+        var look = LIGHT_TEXT
         when (st.bg) {
-            BG_SOLID, BG_GLASS -> {
-                alpha = if (st.bg == BG_SOLID) 255 else LockStore.int(ctx, "w_alpha", 70).coerceIn(10, 100) * 255 / 100
-                when (st.color) {
-                    1 -> { bgColor = 0xFFF4F6F8.toInt(); look = Look(0xFF101418.toInt(), 0xFF5B6670.toInt(), 0xFF0E7490.toInt()) }
-                    2 -> { bgColor = 0xFF2DE2C0.toInt(); look = Look(0xFF06201A.toInt(), 0xFF2A5A50.toInt(), 0xFF0B3B33.toInt()) }
-                    else -> { bgColor = 0xFF11161B.toInt(); look = Look(0xFFFFFFFF.toInt(), 0xFFA8B3BD.toInt(), 0xFF22D3EE.toInt()) }
-                }
+            BG_SOLID -> when (st.color) {
+                1 -> { bgColor = 0xFFF4F6F8.toInt(); look = DARK_TEXT }
+                2 -> { bgColor = 0xFF2DE2C0.toInt(); look = Look(0xFF06201A.toInt(), 0xFF2A5A50.toInt(), 0xFF0B3B33.toInt()) }
+                else -> { bgColor = 0xFF11161B.toInt(); look = Look(WHITE, 0xFFA8B3BD.toInt(), 0xFF22D3EE.toInt()) }
             }
-            BG_CLEAR -> {
-                alpha = 0
-                if (st.text == 1) look = Look(0xFF101418.toInt(), 0xFF3C4650.toInt(), 0xFF0E7490.toInt())
+            BG_GLASS -> {
+                // Liquid glass: a soft body, a bright sheen and a thin rim, drawn by the glass drawables
+                res = when (st.color) { 1 -> R.drawable.w_glass_s; 2 -> R.drawable.w_glass_l; 3 -> R.drawable.w_glass_t; else -> R.drawable.w_glass_c }
+                alpha = LockStore.int(ctx, "w_alpha", 100).coerceIn(30, 100) * 255 / 100
+                if (st.color == 2) look = DARK_TEXT
             }
+            BG_CLEAR -> { alpha = 0; if (st.text == 1) look = DARK_TEXT }
             BG_GRADIENT -> res = R.drawable.w_g0
             else -> alpha = 0
         }
@@ -162,8 +185,17 @@ object HomeWidgets {
     private fun clockPi(ctx: Context): PendingIntent =
         PendingIntent.getActivity(ctx, 9001, Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags())
 
-    private fun appPi(ctx: Context): PendingIntent =
-        PendingIntent.getActivity(ctx, 9002, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags())
+    private fun calendarPi(ctx: Context): PendingIntent {
+        val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
+        return PendingIntent.getActivity(ctx, 9003, Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags())
+    }
+
+    /** Opens Ashutool, on a page when one is given, so the CPU widget opens the CPU page. */
+    private fun appPi(ctx: Context, page: P? = null): PendingIntent {
+        val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (page != null) i.putExtra("page", page.name)
+        return PendingIntent.getActivity(ctx, 9100 + (page?.ordinal ?: 0), i, flags())
+    }
 
     /** The tap of a tool: a broadcast to our own receiver. "app" just opens Ashutool. */
     fun actionPi(ctx: Context, key: String): PendingIntent {
@@ -175,48 +207,105 @@ object HomeWidgets {
     // ---- the widgets
 
     fun views(ctx: Context, kind: String, id: Int): RemoteViews = when (kind) {
-        "digital" -> digital(ctx, id)
-        "analog" -> analog(ctx, id)
+        "bold" -> analog(ctx, id, R.layout.w_clock_bold, true)
+        "classic" -> analog(ctx, id, R.layout.w_clock_classic, true)
+        "wide" -> wide(ctx, id)
+        "digital" -> bigTime(ctx, id, R.layout.w_clock_digital, 78f)
+        "serif" -> bigTime(ctx, id, R.layout.w_clock_serif, 66f)
         "stack" -> stack(ctx, id)
+        "weekday" -> weekday(ctx, id)
         "date" -> dateCard(ctx, id)
+        "compact" -> compact(ctx, id)
+        "calendar" -> calendar(ctx, id)
         "world" -> world(ctx, id)
         "stats" -> stats(ctx, id)
         "battery", "cpu", "ram" -> meter(ctx, id, kind)
         "tools" -> tools(ctx, id, R.layout.w_tools, 6)
-        else -> tools(ctx, id, R.layout.w_tools_bar, 4)
+        "toolsbar" -> tools(ctx, id, R.layout.w_tools_bar, 4)
+        "quote" -> quote(ctx, id)
+        else -> photo(ctx, id)
     }
 
-    private fun digital(ctx: Context, id: Int): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.w_clock_digital)
+    private fun sec(ctx: Context, id: Int) = LockStore.bool(ctx, "w${id}_sec", false)
+
+    private fun bigTime(ctx: Context, id: Int, layout: Int, sp: Float): RemoteViews {
+        val v = RemoteViews(ctx.packageName, layout)
         skin(ctx, v, id, intArrayOf(R.id.w_time), intArrayOf(R.id.w_date))
-        val sec = LockStore.bool(ctx, "w_sec", false)
-        setFmt(v, R.id.w_time, timeFmt(ctx, sec))
-        size(v, ctx, R.id.w_time, if (sec) 44f else 54f)
-        size(v, ctx, R.id.w_date, 15f)
+        val s = sec(ctx, id)
+        setFmt(v, R.id.w_time, timeFmt(ctx, s))
+        size(v, ctx, R.id.w_time, if (s) sp * 0.78f else sp)
+        size(v, ctx, R.id.w_date, 14f)
         v.setOnClickPendingIntent(R.id.w_bg, clockPi(ctx))
         return v
     }
 
-    private fun analog(ctx: Context, id: Int): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.w_clock_analog)
-        val look = skin(ctx, v, id, intArrayOf(R.id.w_date))
-        val light = look.fg == 0xFFFFFFFF.toInt()
-        v.setViewVisibility(R.id.w_an_w, if (light) View.VISIBLE else View.GONE)
-        v.setViewVisibility(R.id.w_an_d, if (light) View.GONE else View.VISIBLE)
-        size(v, ctx, R.id.w_date, 13f)
+    private val A_IDS = intArrayOf(
+        R.id.w_a_000, R.id.w_a_001, R.id.w_a_010, R.id.w_a_011, R.id.w_a_100, R.id.w_a_101, R.id.w_a_110, R.id.w_a_111
+    )
+
+    /** Shows exactly one of the clock views: numbers or not, seconds hand or not, white or dark. */
+    private fun pickAnalog(ctx: Context, v: RemoteViews, id: Int, look: Look, hasNums: Boolean) {
+        val dark = look.fg != WHITE
+        val s = LockStore.bool(ctx, "w${id}_sec", true)
+        val n = hasNums && LockStore.bool(ctx, "w${id}_num", true)
+        val count = if (hasNums) 8 else 4
+        for (i in 0 until count) {
+            val vn = (i shr 2) and 1 == 1
+            val vs = (i shr 1) and 1 == 1
+            val vd = i and 1 == 1
+            val show = vn == n && vs == s && vd == dark
+            v.setViewVisibility(A_IDS[i], if (show) View.VISIBLE else View.GONE)
+        }
+    }
+
+    private fun analog(ctx: Context, id: Int, layout: Int, hasNums: Boolean): RemoteViews {
+        val v = RemoteViews(ctx.packageName, layout)
+        val look = skin(ctx, v, id, IntArray(0))
+        pickAnalog(ctx, v, id, look, hasNums)
+        v.setOnClickPendingIntent(R.id.w_bg, clockPi(ctx))
+        return v
+    }
+
+    private fun wide(ctx: Context, id: Int): RemoteViews {
+        val v = RemoteViews(ctx.packageName, R.layout.w_clock_wide)
+        val look = skin(ctx, v, id, intArrayOf(R.id.w_hh, R.id.w_mm))
+        pickAnalog(ctx, v, id, look, false)
+        setFmt(v, R.id.w_hh, if (h24(ctx)) "HH" else "h")
+        setFmt(v, R.id.w_mm, "mm")
+        size(v, ctx, R.id.w_hh, 62f)
+        size(v, ctx, R.id.w_mm, 62f)
         v.setOnClickPendingIntent(R.id.w_bg, clockPi(ctx))
         return v
     }
 
     private fun stack(ctx: Context, id: Int): RemoteViews {
         val v = RemoteViews(ctx.packageName, R.layout.w_clock_stack)
-        skin(ctx, v, id, intArrayOf(R.id.w_hh, R.id.w_date), accent = intArrayOf(R.id.w_mm))
+        skin(ctx, v, id, intArrayOf(R.id.w_hh), intArrayOf(R.id.w_date), intArrayOf(R.id.w_mm))
         setFmt(v, R.id.w_hh, if (h24(ctx)) "HH" else "hh")
         setFmt(v, R.id.w_mm, "mm")
-        size(v, ctx, R.id.w_hh, 66f)
-        size(v, ctx, R.id.w_mm, 66f)
-        size(v, ctx, R.id.w_date, 13f)
+        size(v, ctx, R.id.w_hh, 84f)
+        size(v, ctx, R.id.w_mm, 84f)
+        size(v, ctx, R.id.w_date, 12f)
         v.setOnClickPendingIntent(R.id.w_bg, clockPi(ctx))
+        return v
+    }
+
+    private fun weekday(ctx: Context, id: Int): RemoteViews {
+        val v = RemoteViews(ctx.packageName, R.layout.w_weekday)
+        skin(ctx, v, id, intArrayOf(R.id.w_dow), intArrayOf(R.id.w_date))
+        size(v, ctx, R.id.w_dow, 30f)
+        size(v, ctx, R.id.w_date, 13f)
+        v.setOnClickPendingIntent(R.id.w_bg, calendarPi(ctx))
+        return v
+    }
+
+    private fun compact(ctx: Context, id: Int): RemoteViews {
+        val v = RemoteViews(ctx.packageName, R.layout.w_date_compact)
+        skin(ctx, v, id, intArrayOf(R.id.w_day), intArrayOf(R.id.w_dow, R.id.w_mon))
+        size(v, ctx, R.id.w_day, 68f)
+        size(v, ctx, R.id.w_dow, 17f)
+        size(v, ctx, R.id.w_mon, 16f)
+        v.setOnClickPendingIntent(R.id.w_bg, calendarPi(ctx))
         return v
     }
 
@@ -227,9 +316,58 @@ object HomeWidgets {
         size(v, ctx, R.id.w_dow, 32f)
         size(v, ctx, R.id.w_month, 18f)
         size(v, ctx, R.id.w_time, 20f)
-        v.setOnClickPendingIntent(R.id.w_bg, clockPi(ctx))
+        v.setOnClickPendingIntent(R.id.w_bg, calendarPi(ctx))
         return v
     }
+
+    // ---- calendar: this month, today marked. Arrows move the month, a new day brings it back.
+
+    private val CELLS = intArrayOf(
+        R.id.w_c0, R.id.w_c1, R.id.w_c2, R.id.w_c3, R.id.w_c4, R.id.w_c5, R.id.w_c6, R.id.w_c7, R.id.w_c8, R.id.w_c9, R.id.w_c10, R.id.w_c11, R.id.w_c12, R.id.w_c13,
+        R.id.w_c14, R.id.w_c15, R.id.w_c16, R.id.w_c17, R.id.w_c18, R.id.w_c19, R.id.w_c20, R.id.w_c21, R.id.w_c22, R.id.w_c23, R.id.w_c24, R.id.w_c25, R.id.w_c26, R.id.w_c27,
+        R.id.w_c28, R.id.w_c29, R.id.w_c30, R.id.w_c31, R.id.w_c32, R.id.w_c33, R.id.w_c34, R.id.w_c35, R.id.w_c36, R.id.w_c37, R.id.w_c38, R.id.w_c39, R.id.w_c40, R.id.w_c41
+    )
+    private val HEADS = intArrayOf(R.id.w_wd0, R.id.w_wd1, R.id.w_wd2, R.id.w_wd3, R.id.w_wd4, R.id.w_wd5, R.id.w_wd6)
+
+    fun calendarStep(ctx: Context, by: Int) {
+        LockStore.setInt(ctx, "w_calofs", if (by == 0) 0 else LockStore.int(ctx, "w_calofs", 0) + by)
+        push(ctx, listOf("calendar"))
+    }
+
+    private fun calendar(ctx: Context, id: Int): RemoteViews {
+        val v = RemoteViews(ctx.packageName, R.layout.w_calendar)
+        val look = skin(ctx, v, id, CELLS + intArrayOf(R.id.w_title), HEADS)
+        val ofs = LockStore.int(ctx, "w_calofs", 0)
+        val now = Calendar.getInstance()
+        val cal = Calendar.getInstance().apply { set(Calendar.DAY_OF_MONTH, 1); add(Calendar.MONTH, ofs) }
+        val first = cal.firstDayOfWeek
+        val lead = (cal.get(Calendar.DAY_OF_WEEK) - first + 7) % 7
+        val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val sameMonth = now.get(Calendar.YEAR) == cal.get(Calendar.YEAR) && now.get(Calendar.MONTH) == cal.get(Calendar.MONTH)
+        for (i in 0 until 42) {
+            val d = i - lead + 1
+            val inMonth = d in 1..days
+            v.setTextViewText(CELLS[i], if (inMonth) d.toString() else "")
+            v.setInt(CELLS[i], "setBackgroundResource", if (inMonth && sameMonth && d == now.get(Calendar.DAY_OF_MONTH)) R.drawable.w_today else 0)
+        }
+        val names = DateFormatSymbols.getInstance().shortWeekdays
+        for (c in 0..6) {
+            val day = (first - 1 + c) % 7 + 1
+            v.setTextViewText(HEADS[c], names[day].take(1).uppercase())
+        }
+        v.setTextViewText(R.id.w_title, SimpleDateFormat("MMM yyyy", Locale.getDefault()).format(cal.time).uppercase())
+        v.setInt(R.id.w_prev, "setColorFilter", look.fg)
+        v.setInt(R.id.w_next, "setColorFilter", look.fg)
+        v.setOnClickPendingIntent(R.id.w_prev, actionPi(ctx, "calprev"))
+        v.setOnClickPendingIntent(R.id.w_next, actionPi(ctx, "calnext"))
+        v.setOnClickPendingIntent(R.id.w_title, actionPi(ctx, "caltoday"))
+        v.setOnClickPendingIntent(R.id.w_bg, calendarPi(ctx))
+        return v
+    }
+
+    fun refreshKind(ctx: Context, kind: String) = push(ctx, listOf(kind))
+
+    // ---- world clock
 
     fun zoneId(ctx: Context, slot: Int): String =
         LockStore.str(ctx, "w_z$slot", if (slot == 1) "Europe/London" else "America/New_York")
@@ -250,12 +388,14 @@ object HomeWidgets {
         }
         for (i in 0..2) {
             setFmt(v, times[i], f)
-            size(v, ctx, times[i], 24f)
+            size(v, ctx, times[i], 22f)
             size(v, ctx, names[i], 15f)
         }
         v.setOnClickPendingIntent(R.id.w_bg, clockPi(ctx))
         return v
     }
+
+    // ---- stats and meters
 
     private fun gb(mb: Long): String = String.format(Locale.US, "%.1f GB", mb / 1024f)
 
@@ -273,77 +413,90 @@ object HomeWidgets {
         val s = Monitor.snap.value
         val b = s.batt
         val level = if (b.level > 0) b.level else levelNow(ctx)
-        val ct = if (s.cpuTemp > 0f) " · ${s.cpuTemp.toInt()}°C" else ""
+        val ct = if (s.cpuTemp > 0f) " \u00B7 ${s.cpuTemp.toInt()}\u00B0C" else ""
         v.setTextViewText(R.id.w_l1, "CPU ${s.cpu.toInt()}%$ct")
         v.setProgressBar(R.id.w_p1, 100, s.cpu.toInt().coerceIn(0, 100), false)
-        v.setTextViewText(R.id.w_l2, if (s.ramTotalMb > 0L) "RAM ${s.ramPct.toInt()}% · ${gb(s.ramUsedMb)} / ${gb(s.ramTotalMb)}" else "RAM")
+        v.setTextViewText(R.id.w_l2, if (s.ramTotalMb > 0L) "RAM ${s.ramPct.toInt()}% \u00B7 ${gb(s.ramUsedMb)} / ${gb(s.ramTotalMb)}" else "RAM")
         v.setProgressBar(R.id.w_p2, 100, s.ramPct.toInt().coerceIn(0, 100), false)
-        val bt = if (b.tempC > 0f) " · ${b.tempC.toInt()}°C" else ""
-        v.setTextViewText(R.id.w_l3, "Battery $level%$bt" + if (b.charging) " · charging" else "")
+        val bt = if (b.tempC > 0f) " \u00B7 ${b.tempC.toInt()}\u00B0C" else ""
+        v.setTextViewText(R.id.w_l3, "Battery $level%$bt" + if (b.charging) " \u00B7 charging" else "")
         v.setProgressBar(R.id.w_p3, 100, level.coerceIn(0, 100), false)
         for (r in rows) size(v, ctx, r, 14f)
-        v.setOnClickPendingIntent(R.id.w_bg, appPi(ctx))
+        v.setOnClickPendingIntent(R.id.w_bg, appPi(ctx, P.CPU))
         return v
     }
 
-    /** Battery, CPU and RAM share one layout. */
+    /** Battery, CPU and RAM. Each has its own layout and opens its own page in the app. */
     private fun meter(ctx: Context, id: Int, kind: String): RemoteViews {
-        val v = RemoteViews(ctx.packageName, R.layout.w_meter)
+        val layout = when (kind) { "cpu" -> R.layout.w_cpu; "ram" -> R.layout.w_ram; else -> R.layout.w_battery }
+        val v = RemoteViews(ctx.packageName, layout)
         skin(ctx, v, id, intArrayOf(R.id.w_big), intArrayOf(R.id.w_sub, R.id.w_sub2))
         val s = Monitor.snap.value
         val b = s.batt
-        val icon: Int
-        val tint: Int
         val big: String
         val sub: String
         val sub2: String
-        val bar: Int
         val pct: Int
+        val page: P
         when (kind) {
             "cpu" -> {
                 val online = s.cores.filter { it.online }
                 val top = online.maxOfOrNull { it.khz } ?: 0
-                icon = R.drawable.ic_tile_cpu; tint = 0xFF22D3EE.toInt()
                 pct = s.cpu.toInt().coerceIn(0, 100)
                 big = "$pct%"
-                sub = if (s.cpuTemp > 0f) "${s.cpuTemp.toInt()}°C" else "CPU"
-                sub2 = if (online.isNotEmpty()) "${online.size} cores" + (if (top > 0) String.format(Locale.US, " · %.1f GHz", top / 1_000_000f) else "") else ""
-                bar = R.id.w_pc
+                sub = if (s.cpuTemp > 0f) "${s.cpuTemp.toInt()}\u00B0C" else "CPU"
+                sub2 = if (online.isNotEmpty()) "${online.size} cores" + (if (top > 0) String.format(Locale.US, " \u00B7 %.1f GHz", top / 1_000_000f) else "") else ""
+                page = P.CPU
             }
             "ram" -> {
-                icon = R.drawable.ic_tile_ram; tint = 0xFFA78BFA.toInt()
                 pct = s.ramPct.toInt().coerceIn(0, 100)
                 big = "$pct%"
                 sub = if (s.ramTotalMb > 0L) "${gb(s.ramUsedMb)} / ${gb(s.ramTotalMb)}" else "RAM"
                 sub2 = if (s.ramTotalMb > 0L) gb((s.ramTotalMb - s.ramUsedMb).coerceAtLeast(0L)) + " free" else ""
-                bar = R.id.w_pr
+                page = P.MEMORY
             }
             else -> {
                 val level = if (b.level > 0) b.level else levelNow(ctx)
-                icon = R.drawable.ic_w_batt; tint = 0xFF4ADE80.toInt()
                 pct = level.coerceIn(0, 100)
                 big = "$level%"
                 sub = if (b.charging) "Charging" else "On battery"
                 val cur = if (b.ma != 0) "${abs(b.ma)} mA" else ""
-                val temp = if (b.tempC > 0f) "${b.tempC.toInt()}°C" else ""
-                sub2 = listOf(temp, cur).filter { it.isNotEmpty() }.joinToString(" · ")
-                bar = R.id.w_pb
+                val temp = if (b.tempC > 0f) "${b.tempC.toInt()}\u00B0C" else ""
+                sub2 = listOf(temp, cur).filter { it.isNotEmpty() }.joinToString(" \u00B7 ")
+                page = P.BATTERY
             }
         }
-        v.setImageViewResource(R.id.w_ic, icon)
-        v.setInt(R.id.w_ic, "setColorFilter", tint)
         v.setTextViewText(R.id.w_big, big)
         v.setTextViewText(R.id.w_sub, sub)
         v.setTextViewText(R.id.w_sub2, sub2)
-        v.setViewVisibility(R.id.w_pc, if (bar == R.id.w_pc) View.VISIBLE else View.GONE)
-        v.setViewVisibility(R.id.w_pr, if (bar == R.id.w_pr) View.VISIBLE else View.GONE)
-        v.setViewVisibility(R.id.w_pb, if (bar == R.id.w_pb) View.VISIBLE else View.GONE)
-        v.setProgressBar(bar, 100, pct, false)
+        v.setProgressBar(R.id.w_bar, 100, pct, false)
         size(v, ctx, R.id.w_big, 40f)
         size(v, ctx, R.id.w_sub, 14f)
         size(v, ctx, R.id.w_sub2, 12f)
-        v.setOnClickPendingIntent(R.id.w_bg, appPi(ctx))
+        v.setOnClickPendingIntent(R.id.w_bg, appPi(ctx, page))
         return v
+    }
+
+    // ---- tools, with a state: a button lights up while its tool is on, and says what it is doing
+
+    private val flash = HashMap<String, String>()
+    private val forced = HashMap<String, Boolean>()
+
+    @Synchronized fun setFlash(key: String, text: String?) { if (text == null) flash.remove(key) else flash[key] = text }
+    @Synchronized fun force(key: String, on: Boolean?) { if (on == null) forced.remove(key) else forced[key] = on }
+    @Synchronized private fun flashOf(key: String): String? = flash[key]
+    @Synchronized private fun forcedOf(key: String): Boolean? = forced[key]
+
+    private fun stateOf(ctx: Context, key: String): Boolean? {
+        forcedOf(key)?.let { return it }
+        return try {
+            when (key) {
+                "touch" -> Toggles.touches(ctx)
+                "cpu" -> CpuOv.on(ctx)
+                "net" -> NetMode.known(ctx)
+                else -> null
+            }
+        } catch (e: Exception) { null }
     }
 
     fun slot(ctx: Context, i: Int): String = LockStore.str(ctx, "w_t$i", DEFAULT_SLOTS[i.coerceIn(0, 5)])
@@ -356,12 +509,69 @@ object HomeWidgets {
         val labels = intArrayOf(R.id.w_l0, R.id.w_l1, R.id.w_l2, R.id.w_l3, R.id.w_l4, R.id.w_l5)
         for (i in 0 until count) {
             val a = action(slot(ctx, i)) ?: POOL[0]
+            val on = stateOf(ctx, a.key)
+            val label = flashOf(a.key) ?: when (a.key) {
+                "touch" -> if (on == true) "Touches on" else "Touches"
+                "cpu" -> if (on == true) "CPU on" else "CPU"
+                "net" -> when (on) { true -> "5G"; false -> "4G"; else -> "5G / 4G" }
+                else -> a.label
+            }
             v.setImageViewResource(icons[i], a.icon)
             v.setInt(icons[i], "setColorFilter", a.tint)
-            v.setTextViewText(labels[i], a.label)
+            v.setTextViewText(labels[i], label)
             v.setTextColor(labels[i], look.fg)
+            v.setInt(boxes[i], "setBackgroundResource", if (on == true || flashOf(a.key) != null) R.drawable.w_chip_on else R.drawable.w_chip)
             v.setOnClickPendingIntent(boxes[i], actionPi(ctx, a.key))
         }
+        return v
+    }
+
+    // ---- your own words and your own photo
+
+    private fun quote(ctx: Context, id: Int): RemoteViews {
+        val v = RemoteViews(ctx.packageName, R.layout.w_quote)
+        skin(ctx, v, id, intArrayOf(R.id.w_q), intArrayOf(R.id.w_qa))
+        val q = LockStore.str(ctx, "w${id}_q", "Your words, on your home screen")
+        val a = LockStore.str(ctx, "w${id}_qa", "")
+        v.setTextViewText(R.id.w_q, q)
+        v.setTextViewText(R.id.w_qa, a)
+        v.setViewVisibility(R.id.w_qa, if (a.isBlank()) View.GONE else View.VISIBLE)
+        size(v, ctx, R.id.w_q, if (q.length > 60) 17f else 21f)
+        size(v, ctx, R.id.w_qa, 12f)
+        v.setOnClickPendingIntent(R.id.w_bg, appPi(ctx))
+        return v
+    }
+
+    fun photoFile(ctx: Context, id: Int) = File(ctx.filesDir, "wp_$id.jpg")
+
+    /** Reads the picked picture, keeps a small copy for the widget, and returns whether it worked. */
+    fun savePhoto(ctx: Context, id: Int, uri: Uri): Boolean = try {
+        val cr = ctx.contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1200) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+        if (bmp == null) false else {
+            val k = 640f / maxOf(bmp.width, bmp.height)
+            val small = if (k < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt().coerceAtLeast(1), (bmp.height * k).toInt().coerceAtLeast(1), true) else bmp
+            photoFile(ctx, id).outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 86, it) }
+            true
+        }
+    } catch (e: Exception) { false }
+
+    private fun photo(ctx: Context, id: Int): RemoteViews {
+        val v = RemoteViews(ctx.packageName, R.layout.w_photo)
+        skin(ctx, v, id, IntArray(0))
+        val f = photoFile(ctx, id)
+        if (f.exists()) {
+            try {
+                val bmp = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 })
+                if (bmp != null) v.setImageViewBitmap(R.id.w_photo, bmp)
+            } catch (_: Exception) {}
+        }
+        v.setOnClickPendingIntent(R.id.w_bg, appPi(ctx))
         return v
     }
 
@@ -378,7 +588,6 @@ object HomeWidgets {
         }
     }
 
-    /** After a look setting changed. */
     fun refreshAll(ctx: Context) = push(ctx, null)
 
     fun refreshTools(ctx: Context) = push(ctx, listOf("tools", "toolsbar"))
@@ -387,10 +596,8 @@ object HomeWidgets {
     fun refreshOne(ctx: Context, id: Int) {
         val app = ctx.applicationContext
         try {
-            val mgr = AppWidgetManager.getInstance(app)
-            val name = mgr.getAppWidgetInfo(id)?.provider?.className ?: return
-            val kind = kinds.firstOrNull { it.second.name == name }?.first ?: return
-            mgr.updateAppWidget(id, views(app, kind, id))
+            val kind = kindOf(app, id) ?: return
+            AppWidgetManager.getInstance(app).updateAppWidget(id, views(app, kind, id))
         } catch (_: Exception) {}
     }
 
@@ -417,10 +624,15 @@ abstract class AshuWidget(private val kind: String) : AppWidgetProvider() {
     }
 }
 
+class ClockBoldWidget : AshuWidget("bold")
+class ClockClassicWidget : AshuWidget("classic")
+class ClockWideWidget : AshuWidget("wide")
 class ClockDigitalWidget : AshuWidget("digital")
-class ClockAnalogWidget : AshuWidget("analog")
 class ClockStackWidget : AshuWidget("stack")
+class ClockSerifWidget : AshuWidget("serif")
+class WeekdayWidget : AshuWidget("weekday")
 class ClockDateWidget : AshuWidget("date")
+class DateCompactWidget : AshuWidget("compact")
 class ClockWorldWidget : AshuWidget("world")
 class StatsWidget : AshuWidget("stats")
 class BatteryWidget : AshuWidget("battery")
@@ -428,6 +640,20 @@ class CpuWidget : AshuWidget("cpu")
 class RamWidget : AshuWidget("ram")
 class ToolsWidget : AshuWidget("tools")
 class ToolsBarWidget : AshuWidget("toolsbar")
+class QuoteWidget : AshuWidget("quote")
+class PhotoWidget : AshuWidget("photo")
+
+/** The calendar also redraws itself when the date, the time or the time zone changes, so it is right after midnight. */
+class CalendarWidget : AshuWidget("calendar") {
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+                try { HomeWidgets.calendarStep(context, 0) } catch (_: Exception) {}
+            }
+        }
+    }
+}
 
 /** A tap on a tool button of a widget or of the live notification. */
 class WidgetActionReceiver : BroadcastReceiver() {

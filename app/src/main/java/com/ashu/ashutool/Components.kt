@@ -9,6 +9,7 @@
 
 package com.ashu.ashutool
 
+import androidx.compose.animation.core.Animatable
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -119,7 +120,17 @@ fun Glass(
     val shape = RoundedCornerShape(corner)
     val pal = Palette.cur
     val k = Palette.glass
-    val base = if (onClick != null) modifier.bounceClick(onClick = onClick) else modifier
+    val ent = LocalEntrance.current
+    val enter = remember { Animatable(if (ent != null && android.os.SystemClock.uptimeMillis() - ent.born < 600L) 0f else 1f) }
+    val order = remember { val e = ent; if (e != null && enter.value < 1f) e.count++ else 0 }
+    LaunchedEffect(Unit) {
+        if (enter.value < 1f) {
+            delay((order * 45L).coerceAtMost(270L))
+            enter.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
+        }
+    }
+    val base = (if (onClick != null) modifier.bounceClick(onClick = onClick) else modifier)
+        .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 26f }
     Column(
         base.fillMaxWidth().clip(shape)
             .background(Brush.verticalGradient(listOf(pal.tint.copy(alpha = (pal.glassTop * k).coerceAtMost(0.45f)), pal.tint.copy(alpha = (pal.glassBottom * k).coerceAtMost(0.30f)))))
@@ -176,6 +187,8 @@ fun Page(
     action: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit
 ) {
+    val entrance = remember { EntranceState() }
+    CompositionLocalProvider(LocalEntrance provides entrance) {
     Column(Modifier.fillMaxSize().statusBarsPadding().then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
@@ -189,7 +202,7 @@ fun Page(
                 Spacer(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(title, color = TextHi, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = TextHi, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
                 Text(sub, color = TextLo, fontSize = 12.sp)
             }
             if (action != null) {
@@ -200,10 +213,11 @@ fun Page(
         }
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 20.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 20.dp + LocalNavPad.current),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content
         )
+    }
     }
 }
 

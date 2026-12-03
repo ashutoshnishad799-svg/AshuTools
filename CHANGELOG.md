@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.5.0 - 19 widgets, liquid glass, side menu, calmer look
+- **19 home screen widgets.** Clock bold, classic and wide (analog, with real numerals, an optional red seconds hand and an optional numbers
+  switch), digital tall, stacked and serif, weekday, date card and compact, a month calendar with arrows and today marked, world clock, system stats,
+  battery, CPU, RAM, tools grid and tools bar, a quote with your own words, and a photo frame with your own picture.
+- **Liquid glass** for widgets: a soft body, a bright sheen, depth and a thin rim, in Clear, Smoke, Light and Teal. Glass is no longer dark and solid.
+- **Tool buttons show their state.** Clean RAM says Clearing and then Cleared, Show touches and CPU light up while on, 5G / 4G shows which one.
+  The CPU, RAM, battery and stats widgets open their own page in the app. CPU and RAM widgets have their own previews.
+- **CPU usage on the side of the screen:** every core with its speed, load and heat, in a see-through panel. It is its own window, so on and off are
+  instant from the tile, the widget button and the Widgets page, and it comes back after a restart.
+- **Side menu** (the button next to the name): every part of the app with a line about it, opens with a slide.
+- **Bottom bar is glass:** on Android 12 and newer it shows a blurred copy of the page behind it. Pages end above it.
+- **Inter** is the font of the whole app, subset to what the app uses. Quieter colors, cards rise in when a page opens.
+- A widget tap can open the app on a page.
+- Stays small: fonts are cut to the used letters, widgets are plain RemoteViews, nothing new runs in the background.
+
 ## 4.4.0 - widgets, CPU readout, fewer tabs, fixes
 - **Widgets, now 11.** Five clocks (digital, analog, stacked, date, world with AM/PM), system stats, battery, CPU usage, RAM, a tools grid and a tools bar.
   Every widget asks for its look when you put it on the home screen (and again from Reconfigure): solid, glass, transparent (white or black text),

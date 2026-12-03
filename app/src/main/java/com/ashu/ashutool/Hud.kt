@@ -59,10 +59,6 @@ object SpeedState {
     var text by mutableStateOf("")
 }
 
-object CpuState {
-    var text by mutableStateOf("")
-}
-
 object HudState {
     /** Frames per second of the game in front, -1 when it cannot be read. */
     var fps by mutableIntStateOf(-1)
@@ -191,42 +187,6 @@ class GameHud(private val ctx: Context) {
             if (HudState.showSpeed && speed.isNotEmpty()) {
                 Text(speed, color = Color(0xE6FFFFFF), fontSize = 10.sp, fontWeight = FontWeight.Medium, style = HudShadow)
             }
-        }
-    }
-}
-
-/** CPU load and temperature at the top of the screen. A thin see-through window that never takes touches. */
-class CpuOverlay(private val ctx: Context) {
-    private val overlay = Overlay(ctx)
-
-    private fun params(): WindowManager.LayoutParams {
-        val (sw, _) = screenSize(ctx)
-        val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT, statusBarHeight(ctx),
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.TRANSLUCENT
-        )
-        // 50 is the middle of the bar. Smaller moves the readout to the left, larger to the right.
-        val pct = LockStore.int(ctx, "cpu_x", 36)
-        lp.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        lp.x = ((pct - 50) / 100f * sw).toInt()
-        lp.y = 0
-        return lp
-    }
-
-    fun show() {
-        if (overlay.isShown) { overlay.update(params()); return }
-        overlay.show(params()) { Readout() }
-    }
-
-    fun hide() = overlay.remove()
-
-    @Composable
-    private fun Readout() {
-        Box(Modifier.fillMaxHeight().padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-            Text(CpuState.text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, style = HudShadow, maxLines = 1)
         }
     }
 }

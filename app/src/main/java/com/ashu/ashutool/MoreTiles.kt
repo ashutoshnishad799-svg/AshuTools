@@ -10,7 +10,6 @@
 package com.ashu.ashutool
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Handler
@@ -18,7 +17,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import androidx.core.content.ContextCompat
 import java.util.Locale
 
 /**
@@ -37,20 +35,26 @@ object Toggles {
         Settings.System.getInt(ctx.contentResolver, "show_touches", 0) == 1
     } catch (e: Exception) { false }
 
-    /** Instant for the screen: the caller paints first, this only talks to the system. */
+    /** The caller paints first, this only talks to the system. */
     fun setTouches(on: Boolean): Boolean = Root.ok("settings put system show_touches ${if (on) 1 else 0}")
 }
 
-/** The CPU readout at the top of the screen: see-through text, never takes a touch. */
+/** The CPU panel on the side of the screen. Turning it on or off happens at once, on the main thread. */
 object CpuOv {
     fun on(ctx: Context): Boolean = LockStore.bool(ctx, "cpu_ov", false)
 
     fun set(ctx: Context, on: Boolean) {
         val app = ctx.applicationContext
         LockStore.setBool(app, "cpu_ov", on)
-        val svc = MonitorService.instance
-        if (svc != null) svc.wakeSpeed()
-        else if (on) try { ContextCompat.startForegroundService(app, Intent(app, MonitorService::class.java)) } catch (_: Exception) {}
+        val run = Runnable {
+            if (!CpuPanel.apply(app)) {
+                LockStore.setBool(app, "cpu_ov", false)
+                Toggles.say(app, "Allow draw over other apps for Ashutool, then try again")
+                Thread { Root.ok("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow") }.start()
+            }
+            HomeWidgets.refreshTools(app)
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) run.run() else Handler(Looper.getMainLooper()).post(run)
     }
 }
 
@@ -60,21 +64,42 @@ object QuickAct {
         when (key) {
             "net" -> {
                 val want = NetMode.known(ctx) != true
+                HomeWidgets.force("net", want)
+                HomeWidgets.refreshTools(ctx)
                 IslandHub.flashNet(ctx, want)
-                NetMode.apply(ctx, want) { err -> if (err.isNotEmpty()) Toggles.say(ctx, "5G / 4G did not change: ${err.take(70)}") }
+                NetMode.apply(ctx, want) { err ->
+                    HomeWidgets.force("net", null)
+                    if (err.isNotEmpty()) Toggles.say(ctx, "5G / 4G did not change: ${err.take(70)}")
+                    HomeWidgets.refreshTools(ctx)
+                }
             }
             "ram" -> {
                 if (!Root.isGranted()) { Toggles.say(ctx, "Root is needed for this"); return }
+                HomeWidgets.setFlash("ram", "Clearing...")
+                HomeWidgets.refreshTools(ctx)
                 val n = Sys.boost(ctx)
                 Monitor.kick(ctx)
+                HomeWidgets.setFlash("ram", "Cleared")
+                HomeWidgets.refreshTools(ctx)
                 Toggles.say(ctx, if (n > 0) "RAM cleaned, $n apps stopped" else "RAM cleaned")
+                Handler(Looper.getMainLooper()).postDelayed({
+                    HomeWidgets.setFlash("ram", null)
+                    HomeWidgets.refreshTools(ctx)
+                }, 2500)
             }
             "touch" -> {
                 if (!Root.isGranted()) { Toggles.say(ctx, "Root is needed for this"); return }
-                Toggles.setTouches(!Toggles.touches(ctx))
+                val want = !Toggles.touches(ctx)
+                HomeWidgets.force("touch", want)
+                HomeWidgets.refreshTools(ctx)
+                Toggles.setTouches(want)
+                HomeWidgets.force("touch", null)
             }
             "cpu" -> CpuOv.set(ctx, !CpuOv.on(ctx))
             "vol" -> Handler(Looper.getMainLooper()).post { VolumePanel.show(ctx.applicationContext) }
+            "calprev" -> HomeWidgets.calendarStep(ctx, -1)
+            "calnext" -> HomeWidgets.calendarStep(ctx, 1)
+            "caltoday" -> HomeWidgets.calendarStep(ctx, 0)
         }
     }
 }
@@ -99,7 +124,7 @@ abstract class BaseTile : TileService() {
     }
 }
 
-/** CPU load and temperature as see-through text at the top of the screen. One tap on, one tap off. */
+/** CPU usage on the side of the screen: one tap on, one tap off, at once. */
 class CpuTile : BaseTile() {
     override fun refresh() {
         val on = CpuOv.on(this)
@@ -107,18 +132,8 @@ class CpuTile : BaseTile() {
     }
 
     override fun onClick() {
-        val on = !CpuOv.on(this)
-        CpuOv.set(this, on)
+        CpuOv.set(this, !CpuOv.on(this))
         refresh()
-        val app = applicationContext
-        if (on && !Settings.canDrawOverlays(app)) {
-            // The overlay permission is normally granted through root at start. Try once more and say what is missing.
-            Thread {
-                Root.ok("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
-                if (!Settings.canDrawOverlays(app)) Toggles.say(app, "Allow draw over other apps for Ashutool first")
-                MonitorService.instance?.wakeSpeed()
-            }.start()
-        }
     }
 }
 
@@ -158,6 +173,7 @@ class TouchTile : BaseTile() {
         Thread {
             val ok = Toggles.setTouches(on)
             if (!ok) Toggles.say(app, "Root is needed for this tile")
+            HomeWidgets.refreshTools(app)
             main.post { refresh() }
         }.start()
     }

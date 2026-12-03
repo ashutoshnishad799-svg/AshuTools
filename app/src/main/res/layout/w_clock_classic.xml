@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_bg" />
+    <ViewFlipper android:id="@+id/w_flip" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"
+        android:autoStart="true" android:flipInterval="3500" android:animateFirstView="false"
+        android:inAnimation="@anim/w_fade_in" android:outAnimation="@anim/w_fade_out">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g1" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g2" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g3" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g4" />
+    </ViewFlipper>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:padding="8dp">
+            <AnalogClock android:id="@+id/w_a_110" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_cnw" android:hand_hour="@drawable/w_hh_w" android:hand_minute="@drawable/w_mh_w" android:hand_second="@drawable/w_sh" android:visibility="visible" />
+            <AnalogClock android:id="@+id/w_a_111" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_cnd" android:hand_hour="@drawable/w_hh_d" android:hand_minute="@drawable/w_mh_d" android:hand_second="@drawable/w_sh" android:visibility="gone" />
+            <AnalogClock android:id="@+id/w_a_100" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_cnw" android:hand_hour="@drawable/w_hh_w" android:hand_minute="@drawable/w_mh_w" android:visibility="gone" />
+            <AnalogClock android:id="@+id/w_a_101" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_cnd" android:hand_hour="@drawable/w_hh_d" android:hand_minute="@drawable/w_mh_d" android:visibility="gone" />
+            <AnalogClock android:id="@+id/w_a_010" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_cxw" android:hand_hour="@drawable/w_hh_w" android:hand_minute="@drawable/w_mh_w" android:hand_second="@drawable/w_sh" android:visibility="gone" />
+            <AnalogClock android:id="@+id/w_a_011" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_cxd" android:hand_hour="@drawable/w_hh_d" android:hand_minute="@drawable/w_mh_d" android:hand_second="@drawable/w_sh" android:visibility="gone" />
+            <AnalogClock android:id="@+id/w_a_000" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_cxw" android:hand_hour="@drawable/w_hh_w" android:hand_minute="@drawable/w_mh_w" android:visibility="gone" />
+            <AnalogClock android:id="@+id/w_a_001" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_cxd" android:hand_hour="@drawable/w_hh_d" android:hand_minute="@drawable/w_mh_d" android:visibility="gone" />
+    </FrameLayout>
+</FrameLayout>

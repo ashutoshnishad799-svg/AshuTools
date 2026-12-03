@@ -8,8 +8,8 @@
   Keep this header and the author credit in every copy and modified version.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="110dp" android:minHeight="180dp"
-    android:targetCellWidth="2" android:targetCellHeight="3"
+    android:minWidth="110dp" android:minHeight="110dp"
+    android:targetCellWidth="2" android:targetCellHeight="2"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/w_clock_stack" android:previewLayout="@layout/w_clock_stack"
     android:configure="com.ashu.ashutool.WidgetConfigActivity"

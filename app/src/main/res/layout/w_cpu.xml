@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_bg" />
+    <ViewFlipper android:id="@+id/w_flip" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"
+        android:autoStart="true" android:flipInterval="3500" android:animateFirstView="false"
+        android:inAnimation="@anim/w_fade_in" android:outAnimation="@anim/w_fade_out">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g1" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g2" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g3" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g4" />
+    </ViewFlipper>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageView android:id="@+id/w_ic" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_tile_cpu" android:tint="#FF22D3EE" android:layout_marginEnd="6dp" />
+            <TextView android:id="@+id/w_big" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="40sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="28%" android:fontFamily="@font/inter_medium" />
+        </LinearLayout>
+        <TextView android:id="@+id/w_sub" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="42°C" android:fontFamily="@font/inter_medium" android:layout_marginTop="2dp" />
+        <ProgressBar android:id="@+id/w_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progress="28" android:progressDrawable="@drawable/w_bar_c" android:layout_marginTop="6dp" />
+        <TextView android:id="@+id/w_sub2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="12sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="8 cores · 2.4 GHz" android:fontFamily="@font/inter_regular" android:layout_marginTop="6dp" />
+    </LinearLayout>
+</FrameLayout>

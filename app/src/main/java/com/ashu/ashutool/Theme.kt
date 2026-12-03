@@ -9,6 +9,8 @@
 
 package com.ashu.ashutool
 
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.LocalTextStyle
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.animation.core.LinearEasing
@@ -74,10 +76,10 @@ object Palette {
             Grad(c(0xFF2DE2C0), c(0xFF4D8DFF)), Grad(c(0xFFB58BFF), c(0xFF5B7DFF)), 0.15f, 0.05f, 0.40f, 0.05f, 0.22f),
         Pal("Pure black", true, true, c(0xFFFFFFFF), c(0xFF9AA3B2), c(0xFF0E0E12), c(0xFF2DE2C0),
             c(0xFF000000), c(0xFF000000), c(0xFF000000), c(0xFF000000), c(0xFF000000), c(0xFF000000), 0f,
-            Grad(c(0xFF2DE2C0), c(0xFF4D8DFF)), Grad(c(0xFFB58BFF), c(0xFF5B7DFF)), 0.10f, 0.04f, 0.28f, 0.04f, 0.14f),
+            Grad(c(0xFF55D5BD), c(0xFF6A9BE6)), Grad(c(0xFF98A8C8), c(0xFF7B8EB9)), 0.10f, 0.04f, 0.28f, 0.04f, 0.14f),
         Pal("Pure white", false, true, c(0xFF0B1220), c(0xFF566176), c(0xFFFFFFFF), c(0xFF0FA88E),
             c(0xFFFFFFFF), c(0xFFFFFFFF), c(0xFFFFFFFF), c(0xFFFFFFFF), c(0xFFFFFFFF), c(0xFFFFFFFF), 0f,
-            Grad(c(0xFF10C9A8), c(0xFF3B82F6)), Grad(c(0xFF8B5CF6), c(0xFF3B82F6)), 0.07f, 0.03f, 0.22f, 0.05f, 0.12f),
+            Grad(c(0xFF139C86), c(0xFF4570C8)), Grad(c(0xFF6A7DA6), c(0xFF5470A5)), 0.07f, 0.03f, 0.22f, 0.05f, 0.12f),
         Pal("Ocean", true, false, c(0xFFEAF6FF), c(0xFF9DB6CC), c(0xFF0C2238), c(0xFF22D3EE),
             c(0xFF04111F), c(0xFF062541), c(0xFF04243A), c(0xFF1E90FF), c(0xFF00E5FF), c(0xFF2563EB), 0.48f,
             Grad(c(0xFF22D3EE), c(0xFF3B82F6)), Grad(c(0xFF60A5FA), c(0xFF818CF8)), 0.15f, 0.05f, 0.40f, 0.05f, 0.22f),
@@ -179,12 +181,12 @@ val Danger = Color(0xFFFF6B8B)
 /** Brand gradients follow the theme. Only status colours (green, amber, red) stay fixed. */
 val GTeal: Grad get() = Palette.cur.primary
 val GViolet: Grad get() = Palette.cur.secondary
-val GGreen: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFF9BF27A), Color(0xFF1FD6B0))
-val GFire: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFFFFC14D), Color(0xFFFF6A5C))
+val GGreen: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFF84CDAE), Color(0xFF52AE92))
+val GFire: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFFE4B972), Color(0xFFD79A68))
 val GPink: Grad get() = Palette.cur.secondary
 val GBlue: Grad get() = Palette.cur.secondary
 val GCyan: Grad get() = Palette.cur.primary
-val GRed: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFFFF8A5C), Color(0xFFFF4D6D))
+val GRed: Grad get() = if (Palette.simple) Palette.cur.primary else Grad(Color(0xFFE5A0A0), Color(0xFFCB7686))
 
 /** Backdrop for every screen. Gradient themes get slow drifting glow orbs, flat themes stay still. */
 @Composable
@@ -228,5 +230,7 @@ fun AshuTheme(content: @Composable () -> Unit) {
         primary = Accent, onPrimary = Color.White, secondary = Accent2, background = Color.Transparent, onBackground = TextHi,
         surface = DialogBg, onSurface = TextHi, surfaceVariant = Surf2, onSurfaceVariant = TextLo, error = Danger, outline = Line
     )
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme) {
+        ProvideTextStyle(LocalTextStyle.current.copy(fontFamily = AppFont)) { content() }
+    }
 }

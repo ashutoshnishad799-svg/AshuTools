@@ -19,13 +19,13 @@
     </ViewFlipper>
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
         <TextClock android:id="@+id/w_hh" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="66sp" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
-            android:format12Hour="hh" android:format24Hour="HH" android:fontFamily="sans-serif-medium" />
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="84sp" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
+            android:format12Hour="hh" android:format24Hour="HH" android:fontFamily="@font/anton_digits" />
         <TextClock android:id="@+id/w_mm" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:includeFontPadding="false"  android:textSize="66sp" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
-            android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="sans-serif-light" android:layout_marginTop="-6dp" android:textColor="#FF22D3EE" />
+            android:includeFontPadding="false"  android:textSize="84sp" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
+            android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="@font/anton_digits" android:layout_marginTop="-10dp" android:textColor="#FF22D3EE" />
         <TextClock android:id="@+id/w_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="13sp" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
-            android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM" android:layout_marginTop="2dp" />
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="12sp" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
+            android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM" android:fontFamily="@font/inter_medium" android:layout_marginTop="4dp" />
     </LinearLayout>
 </FrameLayout>

@@ -18,7 +18,7 @@ Free and open source, GNU GPL v3.0 or later.
 | **Games** | Game launcher. Edge game bar with a tools panel: profiles, FPS, DND, popups, screen record, screenshot, 5G / 4G, clear RAM. |
 | **Dynamic Island** | Optional, off by default. Calls, music, charging, recording and messages at the top of the screen. |
 | **Calls and tiles** | Compact call banner. Quick settings tiles: 5G / 4G, sound mode, volume, CPU usage on screen, clean RAM, show touches. |
-| **Widgets** | Eleven home screen widgets: five clocks, system stats, battery, CPU, RAM, a tools grid and a tools bar. Each one has its own look. |
+| **Widgets** | Nineteen home screen widgets: analog and digital clocks, calendar, weekday and date, world clock, system stats, battery, CPU, RAM, tools, a quote and a photo frame. Each one has its own look, including liquid glass. |
 | **Looks** | 19 themes, glass strength, Simple mode with no colours. |
 | **Backup** | Export and import your settings. |
 

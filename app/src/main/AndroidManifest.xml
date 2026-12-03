@@ -148,9 +148,45 @@
 
         <!-- Home screen widgets -->
         <receiver
+            android:name=".ClockBoldWidget"
+            android:exported="true"
+            android:label="Clock: bold">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_bold" />
+        </receiver>
+
+        <receiver
+            android:name=".ClockClassicWidget"
+            android:exported="true"
+            android:label="Clock: classic">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_classic" />
+        </receiver>
+
+        <receiver
+            android:name=".ClockWideWidget"
+            android:exported="true"
+            android:label="Clock: wide">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_wide" />
+        </receiver>
+
+        <receiver
             android:name=".ClockDigitalWidget"
             android:exported="true"
-            android:label="Ashutool clock: digital">
+            android:label="Digital: tall">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -160,21 +196,9 @@
         </receiver>
 
         <receiver
-            android:name=".ClockAnalogWidget"
-            android:exported="true"
-            android:label="Ashutool clock: analog">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_clock_analog" />
-        </receiver>
-
-        <receiver
             android:name=".ClockStackWidget"
             android:exported="true"
-            android:label="Ashutool clock: stacked">
+            android:label="Digital: stacked">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -184,9 +208,33 @@
         </receiver>
 
         <receiver
+            android:name=".ClockSerifWidget"
+            android:exported="true"
+            android:label="Digital: serif">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_clock_serif" />
+        </receiver>
+
+        <receiver
+            android:name=".WeekdayWidget"
+            android:exported="true"
+            android:label="Weekday">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_weekday" />
+        </receiver>
+
+        <receiver
             android:name=".ClockDateWidget"
             android:exported="true"
-            android:label="Ashutool clock: date">
+            android:label="Date: card">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -196,9 +244,36 @@
         </receiver>
 
         <receiver
+            android:name=".DateCompactWidget"
+            android:exported="true"
+            android:label="Date: compact">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_date_compact" />
+        </receiver>
+
+        <receiver
+            android:name=".CalendarWidget"
+            android:exported="true"
+            android:label="Calendar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_calendar" />
+        </receiver>
+
+        <receiver
             android:name=".ClockWorldWidget"
             android:exported="true"
-            android:label="Ashutool clock: world">
+            android:label="World clock">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -210,7 +285,7 @@
         <receiver
             android:name=".StatsWidget"
             android:exported="true"
-            android:label="Ashutool system stats">
+            android:label="System stats">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -222,7 +297,7 @@
         <receiver
             android:name=".BatteryWidget"
             android:exported="true"
-            android:label="Ashutool battery">
+            android:label="Battery">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -234,7 +309,7 @@
         <receiver
             android:name=".CpuWidget"
             android:exported="true"
-            android:label="Ashutool CPU usage">
+            android:label="CPU usage">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -246,7 +321,7 @@
         <receiver
             android:name=".RamWidget"
             android:exported="true"
-            android:label="Ashutool RAM">
+            android:label="RAM">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -258,7 +333,7 @@
         <receiver
             android:name=".ToolsWidget"
             android:exported="true"
-            android:label="Ashutool tools">
+            android:label="Tools">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -270,13 +345,37 @@
         <receiver
             android:name=".ToolsBarWidget"
             android:exported="true"
-            android:label="Ashutool tools bar">
+            android:label="Tools bar">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tools_bar" />
+        </receiver>
+
+        <receiver
+            android:name=".QuoteWidget"
+            android:exported="true"
+            android:label="Quote">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quote" />
+        </receiver>
+
+        <receiver
+            android:name=".PhotoWidget"
+            android:exported="true"
+            android:label="Photo frame">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_photo" />
         </receiver>
 
         <activity

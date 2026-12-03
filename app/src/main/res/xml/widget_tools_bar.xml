@@ -14,5 +14,5 @@
     android:initialLayout="@layout/w_tools_bar" android:previewLayout="@layout/w_tools_bar"
     android:configure="com.ashu.ashutool.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable"
-    android:resizeMode="horizontal" android:widgetCategory="home_screen"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
     android:description="@string/w_d_toolsbar" />

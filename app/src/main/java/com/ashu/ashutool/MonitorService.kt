@@ -44,7 +44,6 @@ class MonitorService : Service() {
     private var callPill: CallPill? = null
     private var banner: IncomingBanner? = null
     private var hud: GameHud? = null
-    private var statusSpeed: CpuOverlay? = null
     private var watcher: CallWatcher? = null
     private var screenRx: BroadcastReceiver? = null
     private val handler = Handler(Looper.getMainLooper())
@@ -96,7 +95,8 @@ class MonitorService : Service() {
             callPill = CallPill(this)
             banner = IncomingBanner(this)
             hud = GameHud(this)
-            statusSpeed = CpuOverlay(this)
+            // The CPU panel comes back after a restart if it was on
+            try { CpuPanel.apply(this) } catch (_: Exception) {}
             // The notification listener only runs while a game needs it. Until then it stays switched off.
             CallNames.set(this, false)
             registerScreen()
@@ -135,7 +135,7 @@ class MonitorService : Service() {
     /** Games turn the screen. The bar and the floating pills are placed again for the new size. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val fix = Runnable { sidebar?.relayout(); recPill?.reposition(); callPill?.reposition(); if (statusSpeed != null && SpeedState.text.isNotEmpty()) speedWake.trySend(Unit) }
+        val fix = Runnable { sidebar?.relayout(); recPill?.reposition(); callPill?.reposition(); }
         handler.postDelayed(fix, 150)
         handler.postDelayed(fix, 700)
     }
@@ -145,7 +145,7 @@ class MonitorService : Service() {
         Fg.listener = null
         Fg.game = null
         scope?.cancel()
-        sidebar?.hide(); recPill?.hide(); callPill?.hide(); banner?.hide(); hud?.hide(); statusSpeed?.hide()
+        sidebar?.hide(); recPill?.hide(); callPill?.hide(); banner?.hide(); hud?.hide()
         NetMode.shutdown()
         try { screenRx?.let { unregisterReceiver(it) } } catch (_: Exception) {}
         CallNames.set(this, false)
@@ -227,7 +227,6 @@ class MonitorService : Service() {
         Session.screen(this, false)
         sidebar?.hide()
         hud?.hide()
-        statusSpeed?.hide()
         limitJob?.cancel()
         scope?.launch(Dispatchers.IO) { BgControl.screenOff(this@MonitorService); Saver.screenOff(this@MonitorService) }
         if (LockStore.bool(this, "bs_doze", false) && !Guard.safe) {
@@ -370,27 +369,23 @@ class MonitorService : Service() {
     private val speedWake = Channel<Unit>(Channel.CONFLATED)
 
     /**
-     * Network speed in the status bar, and the FPS and speed readout while in a game.
-     * It sleeps completely when neither is switched on, and checks the switches again every fifteen seconds.
+     * The FPS and speed readout while in a game.
+     * It sleeps completely when it is not switched on, and checks the switches again every fifteen seconds.
      */
     private suspend fun speedLoop() {
         var rx = 0L
         var tx = 0L
         var at = 0L
-        var ovBoost = false
         while (currentCoroutineContext().isActive) {
             val game = Fg.game
-            val barOn = LockStore.bool(this, "cpu_ov", false) && !Guard.safe
             val fpsOn = LockStore.bool(this, "g_fps", false)
             val spdOn = LockStore.bool(this, "g_hud_speed", false)
             // The readout is only for a game you can see. A launcher or any other app in front means it is not.
             val front = Fg.pkg
             val gameVisible = game != null && (front == null || front == game || front in games || isTransient(front))
             val hudOn = gameVisible && !Guard.safe && (fpsOn || spdOn)
-            if (!Monitor.screenOn || (!barOn && !hudOn)) {
-                statusSpeed?.hide()
+            if (!Monitor.screenOn || !hudOn) {
                 hud?.hide()
-                if (ovBoost) { ovBoost = false; Monitor.boost = false }
                 at = 0L
                 FpsMeter.reset()
                 withTimeoutOrNull(15_000) { speedWake.receive() }
@@ -401,19 +396,9 @@ class MonitorService : Service() {
             val ntx = TrafficStats.getTotalTxBytes()
             if (hudOn && at != 0L && nrx >= 0L && ntx >= 0L) {
                 val dt = (now - at) / 1000f
-                if (dt > 0.2f) SpeedState.text = speedText(((nrx - rx) / dt).toLong(), ((ntx - tx) / dt).toLong(), LockStore.bool(this, "sp_both", false) && !hudOn)
+                if (dt > 0.2f) SpeedState.text = speedText(((nrx - rx) / dt).toLong(), ((ntx - tx) / dt).toLong(), LockStore.bool(this, "sp_both", false))
             }
             rx = nrx; tx = ntx; at = now
-            if (barOn) {
-                // The readout is live, so the monitor samples at its chosen speed while it is on
-                val sn = Monitor.snap.value
-                CpuState.text = if (sn.cpuTemp > 0f) "CPU ${sn.cpu.toInt()}%  ${sn.cpuTemp.toInt()}\u00B0C" else "CPU ${sn.cpu.toInt()}%"
-                if (!ovBoost) { ovBoost = true; Monitor.boost = true }
-                statusSpeed?.show()
-            } else {
-                statusSpeed?.hide()
-                if (ovBoost) { ovBoost = false; Monitor.boost = false }
-            }
             if (hudOn) {
                 HudState.showFps = fpsOn
                 HudState.showSpeed = spdOn

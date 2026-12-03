@@ -23,25 +23,25 @@
                 android:background="@drawable/w_chip" android:orientation="vertical" android:gravity="center">
                 <ImageView android:id="@+id/w_i0" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_w_bolt" android:tint="#FFFFC107" />
                 <TextView android:id="@+id/w_l0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:includeFontPadding="false"
-                    android:text="Clean RAM" android:textColor="#FFFFFFFF" android:textSize="11sp" android:maxLines="1" />
+                    android:text="Clean RAM" android:textColor="#FFFFFFFF" android:textSize="11sp" android:maxLines="1" android:fontFamily="@font/inter_medium" />
             </LinearLayout>
                 <LinearLayout android:id="@+id/w_b1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
                 android:background="@drawable/w_chip" android:orientation="vertical" android:gravity="center">
                 <ImageView android:id="@+id/w_i1" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_w_signal" android:tint="#FF4ADE80" />
                 <TextView android:id="@+id/w_l1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:includeFontPadding="false"
-                    android:text="5G / 4G" android:textColor="#FFFFFFFF" android:textSize="11sp" android:maxLines="1" />
+                    android:text="5G / 4G" android:textColor="#FFFFFFFF" android:textSize="11sp" android:maxLines="1" android:fontFamily="@font/inter_medium" />
             </LinearLayout>
                 <LinearLayout android:id="@+id/w_b2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
                 android:background="@drawable/w_chip" android:orientation="vertical" android:gravity="center">
                 <ImageView android:id="@+id/w_i2" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_tile_touch" android:tint="#FF38BDF8" />
                 <TextView android:id="@+id/w_l2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:includeFontPadding="false"
-                    android:text="Touches" android:textColor="#FFFFFFFF" android:textSize="11sp" android:maxLines="1" />
+                    android:text="Touches" android:textColor="#FFFFFFFF" android:textSize="11sp" android:maxLines="1" android:fontFamily="@font/inter_medium" />
             </LinearLayout>
                 <LinearLayout android:id="@+id/w_b3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_margin="3dp"
                 android:background="@drawable/w_chip" android:orientation="vertical" android:gravity="center">
                 <ImageView android:id="@+id/w_i3" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_tile_cpu" android:tint="#FFFF8A3D" />
                 <TextView android:id="@+id/w_l3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:includeFontPadding="false"
-                    android:text="CPU" android:textColor="#FFFFFFFF" android:textSize="11sp" android:maxLines="1" />
+                    android:text="CPU" android:textColor="#FFFFFFFF" android:textSize="11sp" android:maxLines="1" android:fontFamily="@font/inter_medium" />
             </LinearLayout>
             </LinearLayout>
     </LinearLayout>

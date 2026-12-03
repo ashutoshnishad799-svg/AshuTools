@@ -22,7 +22,7 @@
             <ImageView android:id="@+id/w_l1_i" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_tile_cpu" android:tint="#FF22D3EE" android:layout_marginEnd="10dp" />
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                 <TextView android:id="@+id/w_l1" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="CPU 28% · 42°C" android:textStyle="bold" />
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="CPU 28% · 42°C" android:fontFamily="@font/inter_medium" />
                 <ProgressBar android:id="@+id/w_p1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progress="28" android:progressDrawable="@drawable/w_bar_c" android:layout_marginTop="4dp" />
             </LinearLayout>
         </LinearLayout>
@@ -30,7 +30,7 @@
             <ImageView android:id="@+id/w_l2_i" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_tile_ram" android:tint="#FFA78BFA" android:layout_marginEnd="10dp" />
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                 <TextView android:id="@+id/w_l2" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="RAM 62% · 3.8 / 6.0 GB" android:textStyle="bold" />
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="RAM 62% · 3.8 / 6.0 GB" android:fontFamily="@font/inter_medium" />
                 <ProgressBar android:id="@+id/w_p2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progress="62" android:progressDrawable="@drawable/w_bar_p" android:layout_marginTop="4dp" />
             </LinearLayout>
         </LinearLayout>
@@ -38,7 +38,7 @@
             <ImageView android:id="@+id/w_l3_i" android:layout_width="26dp" android:layout_height="26dp" android:src="@drawable/ic_w_batt" android:tint="#FF4ADE80" android:layout_marginEnd="10dp" />
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                 <TextView android:id="@+id/w_l3" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:shadowColor="#55000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="Battery 78% · 34°C" android:textStyle="bold" />
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="14sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3" android:text="Battery 78% · 34°C" android:fontFamily="@font/inter_medium" />
                 <ProgressBar android:id="@+id/w_p3" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progress="78" android:progressDrawable="@drawable/w_bar_g" android:layout_marginTop="4dp" />
             </LinearLayout>
         </LinearLayout>

@@ -9,6 +9,21 @@
 
 package com.ashu.ashutool
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.geometry.Offset
+import android.os.Build
 import android.content.Intent
 import android.graphics.Color as AColor
 import android.os.Bundle
@@ -66,8 +81,14 @@ class MainActivity : ComponentActivity() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         }
+        NavRequest.take(intent)
         val modified = Integrity.tampered(this)
         setContent { AshuTheme { Aurora { if (modified) TamperedScreen() else AshuApp(P.HOME) } } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        NavRequest.take(intent)
     }
 
     override fun onStart() {
@@ -186,26 +207,48 @@ fun AshuApp(start: P) {
         LockPanel(null, 0f, onOk = { authed = true }, onCancel = { act?.finish() }, title = "Ashutool")
     } else {
         val group = G.of(page)
-        Column(Modifier.fillMaxSize()) {
-            // A group with several pages shows its small tabs under the status bar. The page below then
-            // does not add the status bar space a second time.
-            if (group.pages.size > 1) {
-                Box(Modifier.statusBarsPadding()) { GroupTabs(group, page) { page = it } }
+        // What is on screen is recorded once, so the bottom bar can show a blurred copy of what is behind it
+        val layer = rememberGraphicsLayer()
+        var contentPos by remember { mutableStateOf(Offset.Zero) }
+        var navPx by remember { mutableIntStateOf(0) }
+        var menu by remember { mutableStateOf(false) }
+        val dens = LocalDensity.current
+        LaunchedEffect(NavRequest.page) { NavRequest.page?.let { page = it; NavRequest.page = null } }
+        BackHandler(enabled = menu) { menu = false }
+        CompositionLocalProvider(LocalMenu provides { menu = true }, LocalNavPad provides with(dens) { navPx.toDp() }) {
+            Box(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.fillMaxSize()
+                        .onGloballyPositioned { contentPos = it.positionInRoot() }
+                        .drawWithContent {
+                            layer.record { this@drawWithContent.drawContent() }
+                            drawLayer(layer)
+                        }
+                ) {
+                    // A group with several pages shows its small tabs under the status bar. The page below then
+                    // does not add the status bar space a second time.
+                    if (group.pages.size > 1) {
+                        Box(Modifier.statusBarsPadding()) { GroupTabs(group, page) { page = it } }
+                    }
+                    Box(Modifier.weight(1f).then(if (group.pages.size > 1) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+                        AnimatedContent(
+                            targetState = page,
+                            modifier = Modifier.fillMaxSize(),
+                            transitionSpec = {
+                                fun order(x: P) = G.of(x).ordinal * 100 + G.of(x).pages.indexOf(x.tab) * 10 + hubOf(x.tab).indexOf(x)
+                                val dir = if (order(targetState) > order(initialState)) 1 else -1
+                                (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * dir / 3 } + fadeIn(tween(260))) togetherWith
+                                    (slideOutHorizontally(tween(260)) { -it * dir / 4 } + fadeOut(tween(180)))
+                            },
+                            label = "tabs"
+                        ) { p -> PageHost(p, root) { page = it } }
+                    }
+                }
+                GlassNavBar(group, layer, contentPos, Modifier.align(Alignment.BottomCenter), { navPx = it }) { g ->
+                    page = lastOf[g] ?: g.pages.first()
+                }
+                SideMenu(menu, root, page, { p -> menu = false; page = p }, { menu = false })
             }
-            Box(Modifier.weight(1f).then(if (group.pages.size > 1) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
-                AnimatedContent(
-                    targetState = page,
-                    modifier = Modifier.fillMaxSize(),
-                    transitionSpec = {
-                        fun order(x: P) = G.of(x).ordinal * 100 + G.of(x).pages.indexOf(x.tab) * 10 + hubOf(x.tab).indexOf(x)
-                        val dir = if (order(targetState) > order(initialState)) 1 else -1
-                        (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * dir / 3 } + fadeIn(tween(260))) togetherWith
-                            (slideOutHorizontally(tween(260)) { -it * dir / 4 } + fadeOut(tween(180)))
-                    },
-                    label = "tabs"
-                ) { p -> PageHost(p, root) { page = it } }
-            }
-            GlassNavBar(group) { g -> page = lastOf[g] ?: g.pages.first() }
         }
     }
 }
@@ -256,36 +299,56 @@ private fun PageBody(p: P, root: Boolean?, go: (P) -> Unit) {
 private fun GroupTabs(g: G, page: P, onSelect: (P) -> Unit) {
     val state = rememberLazyListState()
     LaunchedEffect(page) { state.animateScrollToItem(g.pages.indexOf(page.tab).coerceAtLeast(0)) }
-    LazyRow(
-        state = state,
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(g.pages) { p -> Chip(p.label, p == page.tab, GTeal) { onSelect(p) } }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MenuButton(Modifier.padding(start = 16.dp))
+        LazyRow(
+            state = state,
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(g.pages) { p -> Chip(p.label, p == page.tab, GTeal) { onSelect(p) } }
+        }
     }
 }
 
 /**
- * Floating frosted glass bar with the six groups. The group you are on opens up into a lit pill with its name,
- * the others stay as icons. The pill grows and shrinks with a spring.
+ * Floating glass bar with the groups. On Android 12 and newer it shows a blurred copy of the page behind it, like frosted glass;
+ * on older phones it is a clear tinted bar. The group you are on is a lit pill with its name, the others are icons.
  */
 @Composable
-fun GlassNavBar(selected: G, onSelect: (G) -> Unit) {
+fun GlassNavBar(
+    selected: G, layer: GraphicsLayer, contentPos: Offset, modifier: Modifier = Modifier,
+    onHeight: (Int) -> Unit, onSelect: (G) -> Unit
+) {
     val pal = Palette.cur
-    val shape = RoundedCornerShape(26.dp)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().clip(shape)
-                .then(Glassy.fill(pal, 0.22f))
-                .border(1.dp, Glassy.stroke(pal), shape)
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            G.entries.forEach { g ->
-                key(g) {
-                    val wt by animateFloatAsState(if (g == selected) 2.15f else 1f, spring(dampingRatio = 0.78f, stiffness = 420f), label = "navw")
-                    NavItem(g, g == selected, Modifier.weight(wt)) { onSelect(g) }
+    val shape = RoundedCornerShape(28.dp)
+    var barPos by remember { mutableStateOf(Offset.Zero) }
+    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).onSizeChanged { onHeight(it.height + 0) }) {
+        Box(Modifier.fillMaxWidth().clip(shape).onGloballyPositioned { barPos = it.positionInRoot() }) {
+            if (Build.VERSION.SDK_INT >= 31) {
+                Box(
+                    Modifier.matchParentSize()
+                        .graphicsLayer { renderEffect = BlurEffect(38f, 38f, TileMode.Clamp) }
+                        .drawBehind { translate(contentPos.x - barPos.x, contentPos.y - barPos.y) { drawLayer(layer) } }
+                )
+            }
+            Box(
+                Modifier.matchParentSize()
+                    .background(Brush.verticalGradient(listOf(pal.tint.copy(alpha = if (pal.dark) 0.14f else 0.30f), pal.tint.copy(alpha = if (pal.dark) 0.05f else 0.16f))))
+                    .background(if (pal.dark) Color.Black.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.25f))
+                    .border(1.dp, Brush.linearGradient(listOf(pal.tint.copy(alpha = 0.42f), pal.tint.copy(alpha = 0.06f), pal.tint.copy(alpha = 0.22f))), shape)
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                G.entries.forEach { g ->
+                    key(g) {
+                        val wt by animateFloatAsState(if (g == selected) 2.15f else 1f, spring(dampingRatio = 0.78f, stiffness = 420f), label = "navw")
+                        NavItem(g, g == selected, Modifier.weight(wt)) { onSelect(g) }
+                    }
                 }
             }
         }
@@ -296,12 +359,12 @@ fun GlassNavBar(selected: G, onSelect: (G) -> Unit) {
 private fun NavItem(g: G, sel: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val pal = Palette.cur
     val a by animateFloatAsState(if (sel) 1f else 0f, tween(260), label = "nav")
-    val lit = if (pal.dark) Ink else Color.White
-    val col = lerp(TextLo, lit, a)
-    val shape = RoundedCornerShape(20.dp)
+    val col = lerp(TextLo, TextHi, a)
+    val shape = RoundedCornerShape(21.dp)
     Row(
         modifier.bounceClick(onClick = onClick).clip(shape)
-            .background(Brush.horizontalGradient(listOf(pal.primary.a.copy(alpha = a), pal.primary.b.copy(alpha = a))))
+            .background(pal.tint.copy(alpha = 0.16f * a))
+            .border(1.dp, pal.tint.copy(alpha = 0.26f * a), shape)
             .padding(vertical = 11.dp, horizontal = 4.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -309,7 +372,7 @@ private fun NavItem(g: G, sel: Boolean, modifier: Modifier, onClick: () -> Unit)
         Icon(g.icon, g.label, tint = col, modifier = Modifier.size(24.dp))
         if (a > 0.45f) {
             Spacer(Modifier.width(5.dp))
-            Text(g.label, color = col.copy(alpha = ((a - 0.45f) / 0.55f).coerceIn(0f, 1f)), fontSize = 12.sp, maxLines = 1, fontWeight = FontWeight.Bold)
+            Text(g.label, color = col.copy(alpha = ((a - 0.45f) / 0.55f).coerceIn(0f, 1f)), fontSize = 12.sp, maxLines = 1, fontWeight = FontWeight.SemiBold)
         }
     }
 }

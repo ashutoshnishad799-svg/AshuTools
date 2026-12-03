@@ -9,10 +9,16 @@
 <resources>
     <string name="app_name">Ashutool</string>
     <string name="a11y_desc">Covers locked apps the moment they open, blurs locked apps on the recents screen, enforces app time limits and the reels blocker, and listens for the vault dial code and volume keys. It only looks at window titles and a few view ids in the launcher, Instagram, YouTube and the dialer. Nothing is stored or sent.</string>
-    <string name="w_d_digital">Big digital clock</string>
-    <string name="w_d_analog">Analog clock</string>
+    <string name="w_d_bold">Analog clock with big numbers</string>
+    <string name="w_d_classic">Fine analog clock</string>
+    <string name="w_d_wide">Wide analog clock with digits</string>
+    <string name="w_d_digital">Tall digital clock</string>
     <string name="w_d_stack">Hours over minutes</string>
+    <string name="w_d_serif">Elegant serif clock</string>
+    <string name="w_d_weekday">The day, spaced out</string>
     <string name="w_d_date">Day, date and time</string>
+    <string name="w_d_compact">Day, big number and month</string>
+    <string name="w_d_calendar">Month with today marked</string>
     <string name="w_d_world">Your time and two cities</string>
     <string name="w_d_stats">CPU, RAM and battery bars</string>
     <string name="w_d_battery">Battery level and heat</string>
@@ -20,4 +26,6 @@
     <string name="w_d_ram">RAM in use</string>
     <string name="w_d_tools">Six quick tools</string>
     <string name="w_d_toolsbar">Four quick tools in a row</string>
+    <string name="w_d_quote">Your own words</string>
+    <string name="w_d_photo">A photo in a frame</string>
 </resources>

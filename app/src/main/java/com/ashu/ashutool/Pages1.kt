@@ -59,14 +59,16 @@ fun HomePage(root: Boolean?, go: (P) -> Unit) {
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 20.dp + LocalNavPad.current),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             // The header: the mark, the name, and a live line with the state of the monitor and the version
             val live = MonitorService.instance != null
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                GradIcon(Icons.Outlined.Bolt, GTeal, 50.dp)
+                MenuButton()
+                Spacer(Modifier.width(12.dp))
+                GradIcon(Icons.Outlined.Bolt, GTeal, 46.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     GradText("Ashutool", GTeal, 28.sp)

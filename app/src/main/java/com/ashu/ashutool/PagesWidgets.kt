@@ -34,12 +34,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun WidgetsPage() {
     val ctx = LocalContext.current
-    var alpha by remember { mutableFloatStateOf(LockStore.int(ctx, "w_alpha", 70).toFloat()) }
+    var alpha by remember { mutableFloatStateOf(LockStore.int(ctx, "w_alpha", 100).toFloat()) }
     var scale by remember { mutableFloatStateOf(LockStore.int(ctx, "w_scale", 100).toFloat()) }
     var hour by remember { mutableIntStateOf(LockStore.int(ctx, "w_hour", 0)) }
     var z1 by remember { mutableStateOf(HomeWidgets.zoneId(ctx, 1)) }
     var z2 by remember { mutableStateOf(HomeWidgets.zoneId(ctx, 2)) }
-    var cpuX by remember { mutableIntStateOf(LockStore.int(ctx, "cpu_x", 36)) }
+    var cpuSide by remember { mutableIntStateOf(LockStore.int(ctx, "cpu_side", 1)) }
+    var cpuOn by remember { mutableStateOf(CpuOv.on(ctx)) }
     val slots = remember { mutableStateListOf<String>().apply { for (i in 0 until 6) add(HomeWidgets.slot(ctx, i)) } }
     val acts = remember {
         mutableStateListOf<String>().apply {
@@ -51,9 +52,9 @@ fun WidgetsPage() {
     Page("Widgets", "Home screen and control center", GTeal, Icons.Outlined.Widgets) {
         item {
             Glass {
-                SectionTitle("Home screen", "hold the home screen, tap Widgets")
-                SectionTitle("Glass opacity", "${alpha.toInt()}%")
-                StepSlider(alpha, 10f, 100f, { alpha = it }, {
+                SectionTitle("Home screen widgets", "hold the home screen")
+                SectionTitle("Glass strength", "${alpha.toInt()}%")
+                StepSlider(alpha, 30f, 100f, { alpha = it }, {
                     LockStore.setInt(ctx, "w_alpha", alpha.toInt()); HomeWidgets.refreshAll(ctx)
                 }, step = 5f)
                 Spacer(Modifier.height(6.dp))
@@ -68,9 +69,6 @@ fun WidgetsPage() {
                     }
                 }
             }
-        }
-        item {
-            PrefSwitch("w_sec", false, Icons.Outlined.Schedule, GTeal, "Seconds", "On the big digital clock") { HomeWidgets.refreshAll(ctx) }
         }
         item {
             Glass {
@@ -107,16 +105,20 @@ fun WidgetsPage() {
             }
         }
         item {
-            PrefSwitch("cpu_ov", false, Icons.Outlined.Memory, GCyan, "CPU usage on screen", "See-through CPU and temperature at the top. Also a tile and a tool button") {
-                MonitorService.instance?.wakeSpeed()
+            SwitchRow(Icons.Outlined.Memory, GCyan, "CPU usage on screen", "Every core, heat and load in a see-through panel", cpuOn) { on ->
+                CpuOv.set(ctx, on)
+                cpuOn = CpuOv.on(ctx)
             }
         }
         item {
             Glass {
-                SectionTitle("CPU readout place")
+                SectionTitle("CPU panel side")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Left" to 22, "Left of camera" to 36, "Center" to 50, "Right" to 66).forEach { (n, v) ->
-                        Chip(n, cpuX == v, GCyan) { cpuX = v; LockStore.setInt(ctx, "cpu_x", v); MonitorService.instance?.wakeSpeed() }
+                    listOf("Left" to 0, "Right" to 1).forEach { (n, v) ->
+                        Chip(n, cpuSide == v, GCyan) {
+                            cpuSide = v; LockStore.setInt(ctx, "cpu_side", v)
+                            if (CpuOv.on(ctx)) CpuPanel.apply(ctx)
+                        }
                     }
                 }
             }
