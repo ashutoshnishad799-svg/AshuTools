@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.5.0 - 19 widgets, liquid glass, side menu, calmer look
+## 4.2.3 - 19 widgets, liquid glass, side menu, calmer look
 - **19 home screen widgets.** Clock bold, classic and wide (analog, with real numerals, an optional red seconds hand and an optional numbers
   switch), digital tall, stacked and serif, weekday, date card and compact, a month calendar with arrows and today marked, world clock, system stats,
   battery, CPU, RAM, tools grid and tools bar, a quote with your own words, and a photo frame with your own picture.
@@ -15,7 +15,7 @@
 - A widget tap can open the app on a page.
 - Stays small: fonts are cut to the used letters, widgets are plain RemoteViews, nothing new runs in the background.
 
-## 4.4.0 - widgets, CPU readout, fewer tabs, fixes
+### Also in 4.2.3: CPU readout, fewer tabs, fixes
 - **Widgets, now 11.** Five clocks (digital, analog, stacked, date, world with AM/PM), system stats, battery, CPU usage, RAM, a tools grid and a tools bar.
   Every widget asks for its look when you put it on the home screen (and again from Reconfigure): solid, glass, transparent (white or black text),
   gradient, or rainbow that changes color by itself. Hand drawn icons, no emojis. The widget picker now shows real previews.
