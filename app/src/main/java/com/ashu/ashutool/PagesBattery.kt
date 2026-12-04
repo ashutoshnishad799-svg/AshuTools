@@ -47,6 +47,7 @@ fun BatteryPage() = SubHost(
 @Composable
 private fun BatteryMain(open: (String) -> Unit) {
     val s by Monitor.snap.collectAsState()
+    val go = LocalGo.current
     val b = s.batt
     val watts = b.mv / 1000f * b.ma / 1000f
     Page("Battery", "Health, drain, background apps and charging", GGreen, Icons.Outlined.BatteryChargingFull) {
@@ -86,6 +87,8 @@ private fun BatteryMain(open: (String) -> Unit) {
         item { NavRow(Icons.Outlined.Power, GGreen, "Charging control", "Limit, pause, current, temperature guard") { open("charge") } }
         item { NavRow(Icons.Outlined.Bedtime, GViolet, "Battery saver", "Doze, screen-off CPU limit, auto saver") { open("saver") } }
         item { NavRow(Icons.Outlined.Science, GCyan, "Accuracy", "Capacity estimate, reset stats, calibration") { open("accuracy") } }
+        item { NavRow(Icons.Outlined.PowerSettingsNew, GTeal, "Power menu", "Restart, recovery, bootloader and more") { go(P.POWER) } }
+        item { NavRow(Icons.Outlined.Notifications, GTeal, "Live notification", "Choose the lines and the buttons it shows") { go(P.NOTIFY) } }
     }
 }
 

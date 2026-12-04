@@ -1,13 +1,17 @@
 # Ashutool
 
-Root toolkit for custom ROMs. Kotlin, Jetpack Compose, libsu. Glass UI, 15 themes, swipeable bottom bar.
-Default theme is Slate and follows the system (Slate light in light mode).
+Root toolkit for custom ROMs. Kotlin, Jetpack Compose, libsu. Frost UI: frosted glass, one accent colour, five places in the bottom bar.
+The look follows the system and can be changed in More, Appearance.
 
 ## Build
 Open in Android Studio (JDK 17), sync, run on a rooted device, allow root. On first launch the app grants itself
 usage access, overlay, notifications, phone state, call answering and turns on the instant-lock accessibility service.
 
-## Tabs
+## Places
+The bottom bar has five places: Home, Apps, System, Battery and More. Each one is a hub, and every line of a hub is a screen of its own.
+The older list below shows what each screen does.
+
+## Tabs (older description)
 The bottom bar has six groups: Home, Monitor (CPU, Memory, Thermal, Network, Storage, Device), Island (Island, Sound), Games (Games, Calls, Usage), Power (Battery, Power) and More (Apps, Tasks, Lock, Hide, Alerts, Display, Settings).
 Bigger tabs have sub pages:
 - Battery: Drain and history, Use by app, Background apps (restrict, stop on leave, stop on screen off, keep), Charging control,

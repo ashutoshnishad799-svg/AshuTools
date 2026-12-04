@@ -23,7 +23,7 @@ object NoticeKit {
     const val DEFAULT = "ram"
 
     /** What can be chosen for the buttons. */
-    val CHOICES = listOf("ram", "cpu", "net")
+    val CHOICES = listOf("ram", "cpu", "net", "screenoff", "torch")
 
     fun list(ctx: Context): List<String> =
         LockStore.str(ctx, "na_list", DEFAULT).split(",").filter { it in CHOICES }.take(3)

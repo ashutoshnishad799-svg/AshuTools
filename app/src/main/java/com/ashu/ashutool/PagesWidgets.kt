@@ -49,7 +49,42 @@ fun WidgetsPage() {
         }
     }
 
-    Page("Widgets", "Home screen and control center", GTeal, Icons.Outlined.Widgets) {
+    Page("Widgets and tiles", "Home screen and control center", GTeal, Icons.Outlined.Widgets) {
+        item {
+            Glass {
+                SectionTitle("One-tap tools", "home screen and control center")
+                Hint("Screen off, torch, auto-rotate and boost. Add each one to the home screen as a widget, or to the quick settings panel as a tile.")
+                SubLabel("Home screen widgets")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        "Screen off" to ScreenOffWidget::class.java, "Torch" to TorchWidget::class.java,
+                        "Rotate" to RotateWidget::class.java, "Boost" to BoostWidget::class.java
+                    ).forEach { (n, c) ->
+                        GlassButton(Icons.Outlined.Add, n) {
+                            if (!Pinning.widget(ctx, c)) toast(ctx, "Hold the home screen, open Widgets and find Ashutool")
+                        }
+                    }
+                }
+                SubLabel("Control center tiles")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple("Screen off", ScreenOffTile::class.java, R.drawable.ic_tile_screenoff),
+                        Triple("Torch", TorchTile::class.java, R.drawable.ic_tile_torch),
+                        Triple("Auto-rotate", RotateTile::class.java, R.drawable.ic_tile_rotate),
+                        Triple("5G / 4G", NetTileService::class.java, R.drawable.ic_tile_5g),
+                        Triple("Sound", RingerTile::class.java, R.drawable.ic_tile_ring),
+                        Triple("Volume", VolumeTile::class.java, R.drawable.ic_tile_volume),
+                        Triple("CPU usage", CpuTile::class.java, R.drawable.ic_tile_cpu),
+                        Triple("Clean RAM", RamTile::class.java, R.drawable.ic_tile_ram),
+                        Triple("Show touches", TouchTile::class.java, R.drawable.ic_tile_touch)
+                    ).forEach { (n, c, ic) ->
+                        GlassButton(Icons.Outlined.Add, n) {
+                            if (!Pinning.tile(ctx, c, n, ic)) toast(ctx, "Swipe down twice, tap the pencil and drag \"$n\" into the panel")
+                        }
+                    }
+                }
+            }
+        }
         item {
             Glass {
                 SectionTitle("Home screen widgets", "hold the home screen")

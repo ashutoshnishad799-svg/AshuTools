@@ -96,6 +96,26 @@ object QuickAct {
                 HomeWidgets.force("touch", null)
             }
             "cpu" -> CpuOv.set(ctx, !CpuOv.on(ctx))
+            "screenoff" -> ScreenCtl.off(ctx)
+            "torch" -> {
+                Torch.init(ctx)
+                val want = !Torch.on
+                HomeWidgets.force("torch", want)
+                HomeWidgets.refreshTools(ctx)
+                val ok = Torch.set(ctx, want)
+                HomeWidgets.force("torch", null)
+                if (!ok) Toggles.say(ctx, "This phone has no flashlight to switch")
+                HomeWidgets.refreshTools(ctx)
+            }
+            "rotate" -> {
+                if (!Root.isGranted()) { Toggles.say(ctx, "Root is needed for this"); return }
+                val want = !RotateCtl.on(ctx)
+                HomeWidgets.force("rotate", want)
+                HomeWidgets.refreshTools(ctx)
+                RotateCtl.set(want)
+                HomeWidgets.force("rotate", null)
+                HomeWidgets.refreshTools(ctx)
+            }
             "vol" -> Handler(Looper.getMainLooper()).post { VolumePanel.show(ctx.applicationContext) }
             "calprev" -> HomeWidgets.calendarStep(ctx, -1)
             "calnext" -> HomeWidgets.calendarStep(ctx, 1)

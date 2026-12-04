@@ -52,6 +52,9 @@ object HomeWidgets {
         QAction("touch", R.drawable.ic_tile_touch, 0xFF38BDF8.toInt(), "Touches"),
         QAction("cpu", R.drawable.ic_tile_cpu, 0xFFFF8A3D.toInt(), "CPU"),
         QAction("vol", R.drawable.ic_w_vol, 0xFFB388FF.toInt(), "Volume"),
+        QAction("screenoff", R.drawable.ic_tile_screenoff, 0xFFF472B6.toInt(), "Screen off"),
+        QAction("torch", R.drawable.ic_tile_torch, 0xFFFBBF24.toInt(), "Torch"),
+        QAction("rotate", R.drawable.ic_tile_rotate, 0xFF34D399.toInt(), "Rotate"),
         QAction("app", R.drawable.ic_w_gear, 0xFF6EA8FF.toInt(), "Ashutool")
     )
 
@@ -84,6 +87,10 @@ object HomeWidgets {
         "ram" to RamWidget::class.java,
         "tools" to ToolsWidget::class.java,
         "toolsbar" to ToolsBarWidget::class.java,
+        "screenoff" to ScreenOffWidget::class.java,
+        "torch" to TorchWidget::class.java,
+        "rotate" to RotateWidget::class.java,
+        "boost" to BoostWidget::class.java,
         "quote" to QuoteWidget::class.java,
         "photo" to PhotoWidget::class.java
     )
@@ -222,6 +229,8 @@ object HomeWidgets {
         "battery", "cpu", "ram" -> meter(ctx, id, kind)
         "tools" -> tools(ctx, id, R.layout.w_tools, 6)
         "toolsbar" -> tools(ctx, id, R.layout.w_tools_bar, 4)
+        "screenoff", "torch", "rotate" -> single(ctx, id, kind)
+        "boost" -> single(ctx, id, "ram")
         "quote" -> quote(ctx, id)
         else -> photo(ctx, id)
     }
@@ -487,16 +496,34 @@ object HomeWidgets {
     @Synchronized private fun flashOf(key: String): String? = flash[key]
     @Synchronized private fun forcedOf(key: String): Boolean? = forced[key]
 
-    private fun stateOf(ctx: Context, key: String): Boolean? {
+    fun stateOf(ctx: Context, key: String): Boolean? {
         forcedOf(key)?.let { return it }
         return try {
             when (key) {
                 "touch" -> Toggles.touches(ctx)
                 "cpu" -> CpuOv.on(ctx)
                 "net" -> NetMode.known(ctx)
+                "torch" -> { Torch.init(ctx); Torch.on }
+                "rotate" -> RotateCtl.on(ctx)
                 else -> null
             }
         } catch (e: Exception) { null }
+    }
+
+    /** A widget with one big button: screen off, torch, rotation or boost. */
+    private fun single(ctx: Context, id: Int, key: String): RemoteViews {
+        val v = RemoteViews(ctx.packageName, R.layout.w_single)
+        val look = skin(ctx, v, id, IntArray(0))
+        val a = action(key) ?: POOL[0]
+        val on = stateOf(ctx, a.key)
+        val busy = flashOf(a.key)
+        v.setImageViewResource(R.id.w_i0, a.icon)
+        v.setInt(R.id.w_i0, "setColorFilter", a.tint)
+        v.setTextViewText(R.id.w_l0, busy ?: a.label)
+        v.setTextColor(R.id.w_l0, look.fg)
+        v.setInt(R.id.w_b0, "setBackgroundResource", if (on == true || busy != null) R.drawable.w_chip_on else R.drawable.w_chip)
+        v.setOnClickPendingIntent(R.id.w_b0, actionPi(ctx, a.key))
+        return v
     }
 
     fun slot(ctx: Context, i: Int): String = LockStore.str(ctx, "w_t$i", DEFAULT_SLOTS[i.coerceIn(0, 5)])
@@ -590,7 +617,7 @@ object HomeWidgets {
 
     fun refreshAll(ctx: Context) = push(ctx, null)
 
-    fun refreshTools(ctx: Context) = push(ctx, listOf("tools", "toolsbar"))
+    fun refreshTools(ctx: Context) = push(ctx, listOf("tools", "toolsbar", "screenoff", "torch", "rotate", "boost"))
 
     /** One widget, for example right after its look was chosen. */
     fun refreshOne(ctx: Context, id: Int) {

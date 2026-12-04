@@ -10,6 +10,8 @@
 package com.ashu.ashutool
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -82,6 +84,7 @@ fun fmtSpeed(bps: Long): String =
 
 fun tempGrad(t: Float) = if (t < 45f) GTeal else if (t < 60f) GFire else GRed
 
+
 // ----------------------------------------------------------- animation
 
 /** Springy press feedback. Put it first in a modifier chain so the whole element scales. */
@@ -89,7 +92,7 @@ fun tempGrad(t: Float) = if (t < 45f) GTeal else if (t < 60f) GFire else GRed
 fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val sc by animateFloatAsState(if (pressed) 0.96f else 1f, spring(0.55f, 600f), label = "press")
+    val sc by animateFloatAsState(if (pressed) 0.97f else 1f, spring(0.6f, 700f), label = "press")
     return this.graphicsLayer { scaleX = sc; scaleY = sc }
         .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick)
 }
@@ -100,13 +103,17 @@ fun Modifier.enter(index: Int, fromX: Float = 0f): Modifier {
     var on by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(index * 45L); on = true }
     val a by animateFloatAsState(if (on) 1f else 0f, tween(420), label = "ea")
-    val y by animateFloatAsState(if (on) 0f else 36f, tween(520, easing = FastOutSlowInEasing), label = "ey")
+    val y by animateFloatAsState(if (on) 0f else 28f, tween(520, easing = FastOutSlowInEasing), label = "ey")
     val x by animateFloatAsState(if (on) 0f else fromX, tween(520, easing = FastOutSlowInEasing), label = "ex")
     return this.graphicsLayer { alpha = a; translationY = y; translationX = x }
 }
 
 // --------------------------------------------------------------- glass
 
+/**
+ * The one card of the app. Frosted glass: a light veil over the soft glow behind it, a hair-thin bright edge,
+ * and a faint highlight along the top. Corner size and glass strength come from Settings, Appearance.
+ */
 @Composable
 fun Glass(
     modifier: Modifier = Modifier,
@@ -115,8 +122,7 @@ fun Glass(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    // One calm corner for every card: big bubbly corners look like a toy, a smaller one looks like a tool
-    val corner = if (radius > 20.dp) 20.dp else radius
+    val corner = Palette.r(radius)
     val shape = RoundedCornerShape(corner)
     val pal = Palette.cur
     val k = Palette.glass
@@ -125,50 +131,49 @@ fun Glass(
     val order = remember { val e = ent; if (e != null && enter.value < 1f) e.count++ else 0 }
     LaunchedEffect(Unit) {
         if (enter.value < 1f) {
-            delay((order * 45L).coerceAtMost(270L))
+            delay((order * 40L).coerceAtMost(240L))
             enter.animateTo(1f, tween(380, easing = FastOutSlowInEasing))
         }
     }
     val base = (if (onClick != null) modifier.bounceClick(onClick = onClick) else modifier)
-        .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 26f }
+        .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 22f }
+    val top: Color
+    val bottom: Color
+    if (pal.dark) {
+        top = Color.White.copy(alpha = (pal.glassTop * k).coerceAtMost(0.40f))
+        bottom = Color.White.copy(alpha = (pal.glassBottom * k).coerceAtMost(0.25f))
+    } else {
+        top = Color.White.copy(alpha = (0.70f * k).coerceAtMost(0.92f))
+        bottom = Color.White.copy(alpha = (0.46f * k).coerceAtMost(0.80f))
+    }
+    val edge = if (pal.dark) {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = pal.bA), Color.White.copy(alpha = pal.bB), Color.White.copy(alpha = pal.bC)))
+    } else {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.Black.copy(alpha = 0.05f), Color.White.copy(alpha = 0.60f)))
+    }
     Column(
         base.fillMaxWidth().clip(shape)
-            .background(Brush.verticalGradient(listOf(pal.tint.copy(alpha = (pal.glassTop * k).coerceAtMost(0.45f)), pal.tint.copy(alpha = (pal.glassBottom * k).coerceAtMost(0.30f)))))
-            .then(
-                if (pal.shine) Modifier.drawBehind {
-                    drawRect(
-                        Brush.linearGradient(
-                            listOf(Color.White.copy(alpha = if (pal.dark) 0.15f else 0.40f), Color.Transparent),
-                            start = Offset.Zero, end = Offset(size.width * 0.75f, size.height * 0.75f)
-                        )
-                    )
-                    // A thin bright line along the top edge, like light catching the rim of glass
-                    val r = corner.toPx()
-                    drawLine(
-                        Color.White.copy(alpha = if (pal.dark) 0.30f else 0.80f),
-                        Offset(r, 0.7f), Offset(size.width - r, 0.7f), 1.2f
-                    )
-                } else Modifier
-            )
-            .border(
-                1.dp,
-                Brush.linearGradient(listOf(pal.tint.copy(alpha = pal.bA), pal.tint.copy(alpha = pal.bB), pal.tint.copy(alpha = pal.bC))),
-                shape
-            )
-            .padding(pad),
+            .background(Brush.verticalGradient(listOf(top, bottom)))
+            .drawBehind {
+                val r = corner.toPx()
+                drawLine(
+                    Color.White.copy(alpha = if (pal.dark) 0.22f else 0.9f),
+                    Offset(r, 0.6f), Offset(size.width - r, 0.6f), 1.2f
+                )
+            }
+            .border(1.dp, edge, shape)
+            .padding(Palette.p(pad)),
         content = content
     )
 }
 
-/** A flat icon on a soft tile, one colour, one thin rim. In Simple mode it is grey and has no colour at all. */
+/** A quiet rounded square with an icon. The icon takes the colour that is passed: the accent, or a status colour. */
 @Composable
 fun GradIcon(icon: ImageVector, grad: Grad, size: Dp = 40.dp) {
-    val shape = RoundedCornerShape(size * 0.26f)
+    val shape = RoundedCornerShape(Palette.r(size * 0.36f))
     val simple = Palette.simple
     Box(
-        Modifier.size(size).clip(shape)
-            .background(if (simple) Surf2 else grad.a.copy(alpha = 0.14f))
-            .border(1.dp, if (simple) Line else grad.a.copy(alpha = 0.30f), shape),
+        Modifier.size(size).clip(shape).background(if (simple) Surf2 else grad.a.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, null, tint = if (simple) TextHi else grad.a, modifier = Modifier.size(size * 0.5f))
@@ -177,9 +182,30 @@ fun GradIcon(icon: ImageVector, grad: Grad, size: Dp = 40.dp) {
 
 @Composable
 fun GradText(text: String, grad: Grad, size: TextUnit, weight: FontWeight = FontWeight.Bold) {
-    Text(text, style = TextStyle(brush = grad.h(), fontSize = size, fontWeight = weight))
+    Text(text, color = TextHi, fontSize = size, fontWeight = weight)
 }
 
+/** A round glass button for the top bar: back, menu, edit. */
+@Composable
+fun CircleBtn(icon: ImageVector, desc: String, onClick: () -> Unit) {
+    Box(
+        Modifier.bounceClick(onClick = onClick).size(42.dp).clip(CircleShape).background(Surf2).border(1.dp, Line, CircleShape),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, desc, tint = TextHi, modifier = Modifier.size(21.dp)) }
+}
+
+@Composable
+fun PageTitle(title: String, sub: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp)) {
+        Text(title, color = TextHi, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.6).sp)
+        if (sub.isNotBlank()) Text(sub, color = TextLo, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
+    }
+}
+
+/**
+ * Every screen is built with this. A big title that scrolls away with the page, a back button (or the menu button on a main
+ * screen) that stays on top, and the cards below. [grad] and [icon] are kept so older screens still call it the same way.
+ */
 @Composable
 fun Page(
     title: String, sub: String, grad: Grad, icon: ImageVector,
@@ -188,61 +214,60 @@ fun Page(
     content: LazyListScope.() -> Unit
 ) {
     val entrance = remember { EntranceState() }
+    val up = onBack ?: LocalUp.current
     CompositionLocalProvider(LocalEntrance provides entrance) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (onBack != null) {
-                Box(
-                    Modifier.bounceClick(onClick = onBack).size(44.dp).clip(CircleShape).background(Surf2).border(1.dp, Line, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = TextHi) }
-                Spacer(Modifier.width(14.dp))
+        Column(Modifier.fillMaxSize().statusBarsPadding().then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(54.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (up != null) CircleBtn(Icons.AutoMirrored.Outlined.ArrowBack, "Back", up) else MenuButton()
+                Spacer(Modifier.weight(1f))
+                if (action != null) action()
             }
-            Column(Modifier.weight(1f)) {
-                Text(title, color = TextHi, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-                Text(sub, color = TextLo, fontSize = 12.sp)
-            }
-            if (action != null) {
-                action()
-                Spacer(Modifier.width(10.dp))
-            }
-            GradIcon(icon, grad, 44.dp)
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 24.dp + LocalNavPad.current),
+                verticalArrangement = Arrangement.spacedBy(Palette.p(12.dp)),
+                content = {
+                    item { PageTitle(title, sub) }
+                    content()
+                }
+            )
         }
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 20.dp + LocalNavPad.current),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content
-        )
-    }
     }
 }
 
 @Composable
 fun RootChip(root: Boolean?) {
     val ok = root == true
-    val c = if (root == null) TextLo else if (ok) Accent else Danger
+    val c = if (root == null) TextLo else if (ok) GGreen.a else Danger
     Row(
-        Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.16f))
-            .border(1.dp, c.copy(alpha = 0.4f), RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 7.dp),
+        Modifier.clip(RoundedCornerShape(50)).background(c.copy(alpha = 0.13f))
+            .padding(horizontal = 11.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Outlined.AdminPanelSettings, null, tint = c, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(if (root == null) "Checking" else if (ok) "Root granted" else "No root", color = c, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Box(Modifier.size(7.dp).clip(CircleShape).background(c))
+        Spacer(Modifier.width(7.dp))
+        Text(if (root == null) "Checking" else if (ok) "Root granted" else "No root", color = c, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
 @Composable
 fun SectionTitle(title: String, sub: String = "") {
-    Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         if (sub.isNotEmpty()) Text(sub, color = TextLo, fontSize = 12.sp)
     }
+}
+
+/** A small caps label that heads a group of cards. */
+@Composable
+fun GroupLabel(text: String) {
+    Text(
+        text.uppercase(), color = TextLo, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 10.dp, bottom = 0.dp)
+    )
 }
 
 @Composable
@@ -260,27 +285,20 @@ fun Gauge(
     frac: Float, value: String, label: String, icon: ImageVector, grad: Grad,
     modifier: Modifier = Modifier, dia: Dp = 92.dp
 ) {
-    val anim by animateFloatAsState(frac.coerceIn(0f, 1f), tween(700), label = "gauge")
-    val track = Tint.copy(alpha = 0.10f)
+    val anim by animateFloatAsState(frac.coerceIn(0f, 1f), tween(700, easing = FastOutSlowInEasing), label = "gauge")
+    val track = Tint.copy(alpha = 0.08f)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(dia), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                val sw = this.size.minDimension * 0.12f
+                val sw = this.size.minDimension * 0.085f
                 val box = Size(this.size.width - sw, this.size.height - sw)
                 val tl = Offset(sw / 2, sw / 2)
                 drawArc(track, 135f, 270f, false, tl, box, style = Stroke(sw, cap = StrokeCap.Round))
-                if (anim > 0.005f) {
-                    rotate(135f) {
-                        drawArc(
-                            Brush.sweepGradient(0f to grad.a, 0.75f to grad.b, 1f to grad.b, center = center),
-                            0f, 270f * anim, false, tl, box, style = Stroke(sw, cap = StrokeCap.Round)
-                        )
-                    }
-                }
+                if (anim > 0.005f) drawArc(grad.a, 135f, 270f * anim, false, tl, box, style = Stroke(sw, cap = StrokeCap.Round))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(icon, null, tint = grad.a, modifier = Modifier.size(15.dp))
-                Text(value, color = TextHi, fontSize = (dia.value * 0.2f).sp, fontWeight = FontWeight.Bold)
+                Icon(icon, null, tint = grad.a, modifier = Modifier.size(14.dp))
+                Text(value, color = TextHi, fontSize = (dia.value * 0.21f).sp, fontWeight = FontWeight.Bold)
             }
         }
         Text(label, color = TextLo, fontSize = 12.sp)
@@ -292,7 +310,7 @@ fun LineChart(
     values: List<Float>, grad: Grad,
     modifier: Modifier = Modifier.fillMaxWidth().height(96.dp), maxV: Float? = null
 ) {
-    val gridC = Tint.copy(alpha = 0.08f)
+    val gridC = Tint.copy(alpha = 0.07f)
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -305,10 +323,17 @@ fun LineChart(
         val hi = maxV ?: (values.max() + 1f)
         val range = (hi - lo).coerceAtLeast(1f)
         val line = Path()
+        var px = 0f
+        var py = 0f
         values.forEachIndexed { i, v ->
             val x = w * i / (values.size - 1)
             val y = h - (v - lo) / range * h
-            if (i == 0) line.moveTo(x, y) else line.lineTo(x, y)
+            if (i == 0) line.moveTo(x, y) else {
+                val cx = (px + x) / 2f
+                line.cubicTo(cx, py, cx, y, x, y)
+            }
+            px = x
+            py = y
         }
         val fill = Path().apply {
             addPath(line)
@@ -316,16 +341,16 @@ fun LineChart(
             lineTo(0f, h)
             close()
         }
-        drawPath(fill, Brush.verticalGradient(listOf(grad.a.copy(alpha = 0.32f), Color.Transparent)))
-        drawPath(line, grad.h(), style = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(fill, Brush.verticalGradient(listOf(grad.a.copy(alpha = 0.22f), Color.Transparent)))
+        drawPath(line, grad.a, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
 @Composable
 fun Bar(frac: Float, grad: Grad, modifier: Modifier = Modifier) {
-    val f by animateFloatAsState(frac.coerceIn(0f, 1f), tween(500), label = "bar")
-    Box(modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(4.dp)).background(Tint.copy(alpha = 0.10f))) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(f).clip(RoundedCornerShape(4.dp)).background(grad.h()))
+    val f by animateFloatAsState(frac.coerceIn(0f, 1f), tween(500, easing = FastOutSlowInEasing), label = "bar")
+    Box(modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Tint.copy(alpha = 0.09f))) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(f).clip(RoundedCornerShape(3.dp)).background(grad.a))
     }
 }
 
@@ -337,7 +362,7 @@ data class Tile(val icon: ImageVector, val label: String, val value: String, val
 fun StatTile(t: Tile, modifier: Modifier = Modifier) {
     Glass(modifier, radius = 18.dp, pad = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            GradIcon(t.icon, t.grad, 36.dp)
+            GradIcon(t.icon, t.grad, 34.dp)
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(t.label, color = TextLo, fontSize = 11.sp)
@@ -370,7 +395,7 @@ fun ActionRow(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(sub, color = TextLo, fontSize = 12.sp)
+                if (sub.isNotBlank()) Text(sub, color = TextLo, fontSize = 12.sp, modifier = Modifier.padding(top = 1.dp))
             }
             trailing?.invoke()
         }
@@ -379,8 +404,8 @@ fun ActionRow(
 
 @Composable
 fun glassSwitchColors() = SwitchDefaults.colors(
-    checkedTrackColor = Accent, checkedThumbColor = Ink, checkedBorderColor = Color.Transparent,
-    uncheckedTrackColor = Surf2, uncheckedThumbColor = TextLo, uncheckedBorderColor = Line
+    checkedTrackColor = Accent, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
+    uncheckedTrackColor = Tint.copy(alpha = 0.10f), uncheckedThumbColor = TextLo, uncheckedBorderColor = Line
 )
 
 @Composable
@@ -398,14 +423,57 @@ fun InfoRow(label: String, value: String) {
     }
 }
 
+/** A row for a list of things (an app, a file): a leading slot, two lines of text and a trailing slot. */
+@Composable
+fun ListRow(
+    title: String, sub: String = "", modifier: Modifier = Modifier, onClick: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null
+) {
+    Glass(modifier, radius = 18.dp, pad = 12.dp, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, color = TextHi, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (sub.isNotBlank()) Text(sub, color = TextLo, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            trailing?.invoke()
+        }
+    }
+}
+
+/** A row of choices where exactly one is picked. */
+@Composable
+fun Segmented(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
+    val shape = RoundedCornerShape(Palette.r(16.dp))
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(Surf2).border(1.dp, Line, shape).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        options.forEachIndexed { i, o ->
+            val on = i == selected
+            val bg by animateColorAsState(if (on) Accent else Color.Transparent, tween(220), label = "seg")
+            Box(
+                Modifier.weight(1f).bounceClick { onSelect(i) }.clip(RoundedCornerShape(Palette.r(13.dp))).background(bg).padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(o, color = if (on) Ink else TextHi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
 // --------------------------------------------------------------- buttons
 
 @Composable
 fun Chip(text: String, selected: Boolean, grad: Grad = GTeal, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(50)
+    val bg by animateColorAsState(if (selected) Accent else Surf2, tween(200), label = "chip")
     Box(
-        Modifier.bounceClick(onClick = onClick).clip(shape)
-            .then(if (selected) Modifier.background(grad.h()) else Modifier.background(Surf2).border(1.dp, Line, shape))
+        Modifier.bounceClick(onClick = onClick).clip(shape).background(bg)
+            .then(if (selected) Modifier else Modifier.border(1.dp, Line, shape))
             .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
         Text(text, color = if (selected) Ink else TextHi, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -415,7 +483,7 @@ fun Chip(text: String, selected: Boolean, grad: Grad = GTeal, onClick: () -> Uni
 @Composable
 fun GradButton(text: String, grad: Grad = GTeal, icon: ImageVector? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        modifier.bounceClick(onClick = onClick).clip(RoundedCornerShape(14.dp)).background(grad.h())
+        modifier.bounceClick(onClick = onClick).clip(RoundedCornerShape(Palette.r(18.dp))).background(Accent)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -424,13 +492,13 @@ fun GradButton(text: String, grad: Grad = GTeal, icon: ImageVector? = null, modi
             Icon(icon, null, tint = Ink, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable
 fun GlassButton(icon: ImageVector, text: String, tint: Color = Accent, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(50)
     Row(
         Modifier.bounceClick(onClick = onClick).clip(shape).background(Surf2).border(1.dp, Line, shape)
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -445,12 +513,12 @@ fun GlassButton(icon: ImageVector, text: String, tint: Color = Accent, onClick: 
 // --------------------------------------------------------------- fields
 
 @Composable
-fun SearchField(query: String, onChange: (String) -> Unit) {
+fun SearchField(query: String, hint: String = "Search apps", onChange: (String) -> Unit) {
     OutlinedTextField(
         value = query, onValueChange = onChange, singleLine = true,
-        placeholder = { Text("Search apps", color = TextLo) },
+        placeholder = { Text(hint, color = TextLo) },
         leadingIcon = { Icon(Icons.Outlined.Search, null, tint = TextLo) },
-        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(Palette.r(24.dp)),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = Accent, unfocusedBorderColor = Line,
             focusedContainerColor = Surf2, unfocusedContainerColor = Surf2,
@@ -466,6 +534,7 @@ fun PinField(value: String, label: String, max: Int = 6, onChange: (String) -> U
         onValueChange = { if (it.length <= max && it.all(Char::isDigit)) onChange(it) },
         label = { Text(label) },
         singleLine = true,
+        shape = RoundedCornerShape(Palette.r(20.dp)),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         visualTransformation = PasswordVisualTransformation(),
         colors = OutlinedTextFieldDefaults.colors(
@@ -483,10 +552,11 @@ fun ConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(Palette.r(32.dp)),
         containerColor = DialogBg, titleContentColor = TextHi, textContentColor = TextLo,
-        title = { Text(title) },
+        title = { Text(title, fontWeight = FontWeight.SemiBold) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = if (danger) Danger else Accent) } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm, color = if (danger) Danger else Accent, fontWeight = FontWeight.SemiBold) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextLo) } }
     )
 }

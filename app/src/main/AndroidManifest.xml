@@ -378,6 +378,54 @@
                 android:resource="@xml/widget_photo" />
         </receiver>
 
+        <receiver
+            android:name=".ScreenOffWidget"
+            android:exported="true"
+            android:label="Screen off">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_screenoff" />
+        </receiver>
+
+        <receiver
+            android:name=".TorchWidget"
+            android:exported="true"
+            android:label="Torch">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_torch" />
+        </receiver>
+
+        <receiver
+            android:name=".RotateWidget"
+            android:exported="true"
+            android:label="Auto-rotate">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_rotate" />
+        </receiver>
+
+        <receiver
+            android:name=".BoostWidget"
+            android:exported="true"
+            android:label="Clean RAM">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_boost" />
+        </receiver>
+
         <activity
             android:name=".WidgetConfigActivity"
             android:exported="true"
@@ -424,6 +472,45 @@
             android:exported="true"
             android:icon="@drawable/ic_tile_touch"
             android:label="Show touches"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
+        <service
+            android:name=".ScreenOffTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_screenoff"
+            android:label="Screen off"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".TorchTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_torch"
+            android:label="Torch"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
+
+        <service
+            android:name=".RotateTile"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_rotate"
+            android:label="Auto-rotate"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

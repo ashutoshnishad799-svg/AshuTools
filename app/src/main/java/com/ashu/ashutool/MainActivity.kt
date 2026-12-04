@@ -9,21 +9,6 @@
 
 package com.ashu.ashutool
 
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.layer.GraphicsLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.geometry.Offset
-import android.os.Build
 import android.content.Intent
 import android.graphics.Color as AColor
 import android.os.Bundle
@@ -33,6 +18,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -43,12 +29,16 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -58,11 +48,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -109,80 +105,74 @@ private fun applyBars(a: ComponentActivity) {
     a.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
 }
 
-/** One entry per tab, in the order they appear in the bottom bar. */
+/** Every screen of the app. The first four are hubs: a list of the screens that belong together. */
 enum class P(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Outlined.Home),
+    APPS("Apps", Icons.Outlined.GridView),
+    SYSTEM("System", Icons.Outlined.Speed),
+    MORE("More", Icons.Outlined.MoreHoriz),
+
+    MANAGER("All apps", Icons.Outlined.Apps),
+    APPREMOVE("Remove and restore", Icons.Outlined.DeleteSweep),
+    APPCLEAN("Cache and data", Icons.Outlined.CleaningServices),
+    LOCK("App lock", Icons.Outlined.Lock),
+    HIDE("Hidden apps", Icons.Outlined.VisibilityOff),
+    NETWORK("Firewall", Icons.Outlined.NetworkCheck),
+    USAGE("Usage and limits", Icons.Outlined.QueryStats),
+
+    CPU("CPU", Icons.Outlined.Memory),
+    CPUCTRL("Speed and governor", Icons.Outlined.Tune),
+    THERMAL("Heat", Icons.Outlined.Thermostat),
+    MEMORY("Memory", Icons.Outlined.DeveloperBoard),
+    SWAP("Swap and zRAM", Icons.Outlined.SwapVert),
+    PROCESSES("Tasks", Icons.Outlined.Terminal),
+    STORAGE("Storage", Icons.Outlined.SdStorage),
+    DISPLAY("Display", Icons.Outlined.PhoneAndroid),
+    DEVICE("Device", Icons.Outlined.Info),
+
+    BATTERY("Battery", Icons.Outlined.BatteryChargingFull),
+    POWER("Power menu", Icons.Outlined.PowerSettingsNew),
+    NOTIFY("Live notification", Icons.Outlined.Notifications),
+
     GAMES("Games", Icons.Outlined.SportsEsports),
     CALLS("Calls", Icons.Outlined.Call),
-    CPU("CPU", Icons.Outlined.Memory),
-    MEMORY("Memory", Icons.Outlined.DeveloperBoard),
-    BATTERY("Battery", Icons.Outlined.BatteryChargingFull),
-    THERMAL("Thermal", Icons.Outlined.Thermostat),
-    USAGE("Usage", Icons.Outlined.QueryStats),
-    MANAGER("Apps", Icons.Outlined.Apps),
-    LOCK("Lock", Icons.Outlined.Lock),
-    HIDE("Hide", Icons.Outlined.VisibilityOff),
-    NETWORK("Network", Icons.Outlined.NetworkCheck),
-    PROCESSES("Tasks", Icons.Outlined.Terminal),
-    NOTIFY("Alerts", Icons.Outlined.Notifications),
-    DISPLAY("Display", Icons.Outlined.PhoneAndroid),
-    STORAGE("Storage", Icons.Outlined.SdStorage),
-    POWER("Power", Icons.Outlined.PowerSettingsNew),
-    DEVICE("Device", Icons.Outlined.Info),
-    SETTINGS("Settings", Icons.Outlined.Settings),
-    ISLAND("Island", Icons.Outlined.BlurOn),
-    SOUND("Sound", Icons.Outlined.MusicNote),
-    WIDGETS("Widgets", Icons.Outlined.Widgets)
+    ISLAND("Dynamic Island", Icons.Outlined.BlurOn),
+    SOUND("Volume", Icons.Outlined.MusicNote),
+    WIDGETS("Widgets and tiles", Icons.Outlined.Widgets),
+
+    EDITHOME("Customize home", Icons.Outlined.Dashboard),
+    LOOK("Appearance", Icons.Outlined.Palette),
+    SETTINGS("Settings", Icons.Outlined.Settings)
 }
 
-/**
- * The bottom bar has six groups instead of nineteen tabs. Each group holds the tools that belong together,
- * and the pages of a group are chosen with the small tabs above the page.
- */
-enum class G(val label: String, val icon: ImageVector, val pages: List<P>) {
-    HOME("Home", Icons.Outlined.Home, listOf(P.HOME)),
-    ISLAND("Island", Icons.Outlined.BlurOn, listOf(P.ISLAND, P.SOUND)),
-    GAMES("Games", Icons.Outlined.SportsEsports, listOf(P.GAMES, P.CALLS, P.USAGE)),
-    PHONE("Phone", Icons.Outlined.Memory, listOf(P.BATTERY, P.CPU, P.MEMORY)),
-    MORE("More", Icons.Outlined.Apps, listOf(P.MANAGER, P.NOTIFY, P.WIDGETS, P.SETTINGS));
-
-    companion object {
-        fun of(p: P): G = entries.first { p.tab in it.pages }
-    }
+/** The five places of the bottom bar. */
+enum class Dock(val label: String, val icon: ImageVector, val root: P) {
+    HOME("Home", Icons.Outlined.Home, P.HOME),
+    APPS("Apps", Icons.Outlined.GridView, P.APPS),
+    SYSTEM("System", Icons.Outlined.Speed, P.SYSTEM),
+    POWER("Battery", Icons.Outlined.BatteryChargingFull, P.BATTERY),
+    MORE("More", Icons.Outlined.MoreHoriz, P.MORE)
 }
 
-/**
- * Pages that belong together are one tab with small tabs inside, so nothing is scattered:
- * Apps (manage, lock, hide, network), Battery (battery, power), CPU (CPU, thermal), Memory (memory, tasks, storage),
- * Settings (settings, display, device).
- */
-val P.tab: P
-    get() = when (this) {
-        P.POWER -> P.BATTERY
-        P.THERMAL -> P.CPU
-        P.PROCESSES, P.STORAGE -> P.MEMORY
-        P.LOCK, P.HIDE, P.NETWORK -> P.MANAGER
-        P.DISPLAY, P.DEVICE -> P.SETTINGS
-        else -> this
-    }
+fun dockOf(p: P): Dock = when (p) {
+    P.HOME -> Dock.HOME
+    P.APPS, P.MANAGER, P.APPREMOVE, P.APPCLEAN, P.LOCK, P.HIDE, P.NETWORK, P.USAGE -> Dock.APPS
+    P.SYSTEM, P.CPU, P.CPUCTRL, P.THERMAL, P.MEMORY, P.SWAP, P.PROCESSES, P.STORAGE, P.DISPLAY, P.DEVICE -> Dock.SYSTEM
+    P.BATTERY, P.POWER, P.NOTIFY -> Dock.POWER
+    else -> Dock.MORE
+}
 
-fun hubOf(tab: P): List<P> = when (tab) {
-    P.MANAGER -> listOf(P.MANAGER, P.LOCK, P.HIDE, P.NETWORK)
-    P.BATTERY -> listOf(P.BATTERY, P.POWER)
-    P.CPU -> listOf(P.CPU, P.THERMAL)
-    P.MEMORY -> listOf(P.MEMORY, P.PROCESSES, P.STORAGE)
-    P.SETTINGS -> listOf(P.SETTINGS, P.DISPLAY, P.DEVICE)
-    else -> listOf(tab)
+private class NavState(val p: P, val depth: Int) {
+    override fun equals(other: Any?) = other is NavState && other.p == p && other.depth == depth
+    override fun hashCode() = p.hashCode() * 31 + depth
 }
 
 @Composable
 fun AshuApp(start: P) {
     val ctx = LocalContext.current
     var root by remember { mutableStateOf<Boolean?>(null) }
-    var page by remember { mutableStateOf(start) }
-    // The page each group was on last, so coming back to a group lands where you left it
-    val lastOf = remember { mutableStateMapOf<G, P>() }
-    LaunchedEffect(page) { lastOf[G.of(page)] = page }
+    val stack = remember { mutableStateListOf(start) }
+    val page = stack.last()
 
     LaunchedEffect(Unit) {
         val ok = withContext(Dispatchers.IO) { Root.isGranted().also { if (it) Root.bootstrap(ctx) } }
@@ -190,10 +180,10 @@ fun AshuApp(start: P) {
         Monitor.start(ctx)
         if (ok) ContextCompat.startForegroundService(ctx, Intent(ctx, MonitorService::class.java))
     }
-    LaunchedEffect(Palette.mode) { (ctx as? ComponentActivity)?.let { applyBars(it) } }
-    BackHandler(enabled = page != P.HOME) { page = P.HOME }
+    LaunchedEffect(Palette.isDark) { (ctx as? ComponentActivity)?.let { applyBars(it) } }
     val sysDark = isSystemInDarkTheme()
     LaunchedEffect(sysDark) { Palette.systemDark = sysDark }
+
     val protect = LockStore.bool(ctx, "protect_self", true) && LockStore.hasCred(ctx)
     var authed by remember { mutableStateOf(false) }
     val act = ctx as? ComponentActivity
@@ -205,174 +195,143 @@ fun AshuApp(start: P) {
 
     if (protect && !authed) {
         LockPanel(null, 0f, onOk = { authed = true }, onCancel = { act?.finish() }, title = "Ashutool")
-    } else {
-        val group = G.of(page)
-        // What is on screen is recorded once, so the bottom bar can show a blurred copy of what is behind it
-        val layer = rememberGraphicsLayer()
-        var contentPos by remember { mutableStateOf(Offset.Zero) }
-        var navPx by remember { mutableIntStateOf(0) }
-        var menu by remember { mutableStateOf(false) }
-        val dens = LocalDensity.current
-        LaunchedEffect(NavRequest.page) { NavRequest.page?.let { page = it; NavRequest.page = null } }
-        BackHandler(enabled = menu) { menu = false }
-        CompositionLocalProvider(LocalMenu provides { menu = true }, LocalNavPad provides with(dens) { navPx.toDp() }) {
-            Box(Modifier.fillMaxSize()) {
-                Column(
-                    Modifier.fillMaxSize()
-                        .onGloballyPositioned { contentPos = it.positionInRoot() }
-                        .drawWithContent {
-                            layer.record { this@drawWithContent.drawContent() }
-                            drawLayer(layer)
+        return
+    }
+
+    // What is on screen is recorded once, so the bars that float over it can show it blurred
+    val layer = rememberGraphicsLayer()
+    val backdrop = remember(layer) { Backdrop(layer) }
+    var navPx by remember { mutableIntStateOf(0) }
+    var menu by remember { mutableStateOf(false) }
+    val dens = LocalDensity.current
+
+    /** From a hub: one screen deeper. */
+    val open: (P) -> Unit = { p -> if (stack.last() != p) stack.add(p) }
+    /** From the menu, a widget or the bottom bar: start over from the right place. */
+    val jump: (P) -> Unit = { p ->
+        val r = dockOf(p).root
+        stack.clear()
+        stack.add(r)
+        if (p != r) stack.add(p)
+    }
+    val up: () -> Unit = remember { { if (stack.size > 1) stack.removeAt(stack.size - 1) } }
+
+    LaunchedEffect(NavRequest.page) { NavRequest.page?.let { jump(it); NavRequest.page = null } }
+    BackHandler(enabled = stack.size == 1 && stack[0] != P.HOME) { jump(P.HOME) }
+    BackHandler(enabled = stack.size > 1) { up() }
+    BackHandler(enabled = menu) { menu = false }
+
+    CompositionLocalProvider(
+        LocalMenu provides { menu = true },
+        LocalNavPad provides with(dens) { navPx.toDp() },
+        LocalUp provides (if (stack.size > 1) up else null),
+        LocalGo provides open,
+        LocalBackdrop provides backdrop
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxSize()
+                    .onGloballyPositioned { backdrop.pos = it.positionInRoot() }
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    }
+            ) {
+                AnimatedContent(
+                    targetState = NavState(page, stack.size),
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        val dir = when {
+                            targetState.depth != initialState.depth -> if (targetState.depth > initialState.depth) 1 else -1
+                            else -> if (dockOf(targetState.p).ordinal >= dockOf(initialState.p).ordinal) 1 else -1
                         }
-                ) {
-                    // A group with several pages shows its small tabs under the status bar. The page below then
-                    // does not add the status bar space a second time.
-                    if (group.pages.size > 1) {
-                        Box(Modifier.statusBarsPadding()) { GroupTabs(group, page) { page = it } }
-                    }
-                    Box(Modifier.weight(1f).then(if (group.pages.size > 1) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
-                        AnimatedContent(
-                            targetState = page,
-                            modifier = Modifier.fillMaxSize(),
-                            transitionSpec = {
-                                fun order(x: P) = G.of(x).ordinal * 100 + G.of(x).pages.indexOf(x.tab) * 10 + hubOf(x.tab).indexOf(x)
-                                val dir = if (order(targetState) > order(initialState)) 1 else -1
-                                (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * dir / 3 } + fadeIn(tween(260))) togetherWith
-                                    (slideOutHorizontally(tween(260)) { -it * dir / 4 } + fadeOut(tween(180)))
-                            },
-                            label = "tabs"
-                        ) { p -> PageHost(p, root) { page = it } }
-                    }
-                }
-                GlassNavBar(group, layer, contentPos, Modifier.align(Alignment.BottomCenter), { navPx = it }) { g ->
-                    page = lastOf[g] ?: g.pages.first()
-                }
-                SideMenu(menu, root, page, { p -> menu = false; page = p }, { menu = false })
+                        (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * dir / 6 } + fadeIn(tween(260))) togetherWith
+                            (slideOutHorizontally(tween(260)) { -it * dir / 8 } + fadeOut(tween(160)))
+                    },
+                    label = "pages"
+                ) { ns -> PageHost(ns.p, root) }
             }
+            DockBar(dockOf(page), Modifier.align(Alignment.BottomCenter), { navPx = it }) { d -> jump(d.root) }
+            SideMenu(menu, root, page, { p -> menu = false; jump(p) }, { menu = false })
         }
     }
 }
 
 @Composable
-private fun PageHost(p: P, root: Boolean?, go: (P) -> Unit) {
-    val hub = hubOf(p.tab)
-    if (hub.size > 1) {
-        Column(Modifier.fillMaxSize()) {
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(hub) { q -> Chip(q.label, q == p, GBlue) { go(q) } }
-            }
-            Box(Modifier.weight(1f)) { PageBody(p, root, go) }
-        }
-    } else PageBody(p, root, go)
-}
-
-@Composable
-private fun PageBody(p: P, root: Boolean?, go: (P) -> Unit) {
+private fun PageHost(p: P, root: Boolean?) {
     when (p) {
-        P.HOME -> HomePage(root, go)
-        P.GAMES -> GamesPage()
-        P.CALLS -> CallsPage()
-        P.CPU -> CpuPage()
-        P.MEMORY -> MemoryPage()
-        P.BATTERY -> BatteryPage()
-        P.THERMAL -> ThermalPage()
-        P.USAGE -> UsagePage()
-        P.MANAGER -> ManagerPage()
+        P.HOME -> HomePage(root)
+        P.APPS -> AppsHub()
+        P.SYSTEM -> SystemHub()
+        P.MORE -> MoreHub()
+
+        P.MANAGER -> AppsListPage()
+        P.APPREMOVE -> AppRemovePage()
+        P.APPCLEAN -> AppCleanPage()
         P.LOCK -> LockPage()
         P.HIDE -> HidePage()
         P.NETWORK -> NetworkPage()
+        P.USAGE -> UsagePage()
+
+        P.CPU -> CpuPage()
+        P.CPUCTRL -> CpuControlPage()
+        P.THERMAL -> ThermalPage()
+        P.MEMORY -> MemoryPage()
+        P.SWAP -> SwapPage()
         P.PROCESSES -> ProcessesPage()
-        P.NOTIFY -> NotifyPage()
-        P.DISPLAY -> DisplayPage()
         P.STORAGE -> StoragePage()
-        P.POWER -> PowerPage()
+        P.DISPLAY -> DisplayPage()
         P.DEVICE -> DevicePage()
-        P.SETTINGS -> SettingsPage()
+
+        P.BATTERY -> BatteryPage()
+        P.POWER -> PowerPage()
+        P.NOTIFY -> NotifyPage()
+
+        P.GAMES -> GamesPage()
+        P.CALLS -> CallsPage()
         P.ISLAND -> IslandPage()
         P.SOUND -> SoundPage()
         P.WIDGETS -> WidgetsPage()
-    }
-}
 
-/** The small tabs of a group, for example CPU, Memory and Thermal under Monitor. */
-@Composable
-private fun GroupTabs(g: G, page: P, onSelect: (P) -> Unit) {
-    val state = rememberLazyListState()
-    LaunchedEffect(page) { state.animateScrollToItem(g.pages.indexOf(page.tab).coerceAtLeast(0)) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        MenuButton(Modifier.padding(start = 16.dp))
-        LazyRow(
-            state = state,
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(g.pages) { p -> Chip(p.label, p == page.tab, GTeal) { onSelect(p) } }
-        }
+        P.EDITHOME -> EditHomePage()
+        P.LOOK -> LookPage()
+        P.SETTINGS -> SettingsPage()
     }
 }
 
 /**
- * Floating glass bar with the groups. On Android 12 and newer it shows a blurred copy of the page behind it, like frosted glass;
- * on older phones it is a clear tinted bar. The group you are on is a lit pill with its name, the others are icons.
+ * The floating bottom bar. Frosted glass over the page. The place you are in is a soft pill with its name,
+ * the others are quiet icons with a small label.
  */
 @Composable
-fun GlassNavBar(
-    selected: G, layer: GraphicsLayer, contentPos: Offset, modifier: Modifier = Modifier,
-    onHeight: (Int) -> Unit, onSelect: (G) -> Unit
-) {
-    val pal = Palette.cur
-    val shape = RoundedCornerShape(28.dp)
-    var barPos by remember { mutableStateOf(Offset.Zero) }
-    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).onSizeChanged { onHeight(it.height + 0) }) {
-        Box(Modifier.fillMaxWidth().clip(shape).onGloballyPositioned { barPos = it.positionInRoot() }) {
-            if (Build.VERSION.SDK_INT >= 31) {
-                Box(
-                    Modifier.matchParentSize()
-                        .graphicsLayer { renderEffect = BlurEffect(38f, 38f, TileMode.Clamp) }
-                        .drawBehind { translate(contentPos.x - barPos.x, contentPos.y - barPos.y) { drawLayer(layer) } }
-                )
-            }
-            Box(
-                Modifier.matchParentSize()
-                    .background(Brush.verticalGradient(listOf(pal.tint.copy(alpha = if (pal.dark) 0.14f else 0.30f), pal.tint.copy(alpha = if (pal.dark) 0.05f else 0.16f))))
-                    .background(if (pal.dark) Color.Black.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.25f))
-                    .border(1.dp, Brush.linearGradient(listOf(pal.tint.copy(alpha = 0.42f), pal.tint.copy(alpha = 0.06f), pal.tint.copy(alpha = 0.22f))), shape)
-            )
+fun DockBar(selected: Dock, modifier: Modifier = Modifier, onHeight: (Int) -> Unit, onSelect: (Dock) -> Unit) {
+    val shape = RoundedCornerShape(Palette.r(34.dp))
+    Box(
+        modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Frost(Modifier.fillMaxWidth(), shape) {
             Row(
-                Modifier.fillMaxWidth().padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                G.entries.forEach { g ->
-                    key(g) {
-                        val wt by animateFloatAsState(if (g == selected) 2.15f else 1f, spring(dampingRatio = 0.78f, stiffness = 420f), label = "navw")
-                        NavItem(g, g == selected, Modifier.weight(wt)) { onSelect(g) }
-                    }
-                }
+                Dock.entries.forEach { d -> DockItem(d, d == selected, Modifier.weight(1f)) { onSelect(d) } }
             }
         }
     }
 }
 
 @Composable
-private fun NavItem(g: G, sel: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val pal = Palette.cur
-    val a by animateFloatAsState(if (sel) 1f else 0f, tween(260), label = "nav")
-    val col = lerp(TextLo, TextHi, a)
-    val shape = RoundedCornerShape(21.dp)
-    Row(
-        modifier.bounceClick(onClick = onClick).clip(shape)
-            .background(pal.tint.copy(alpha = 0.16f * a))
-            .border(1.dp, pal.tint.copy(alpha = 0.26f * a), shape)
-            .padding(vertical = 11.dp, horizontal = 4.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+private fun DockItem(d: Dock, sel: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val tone by animateColorAsState(if (sel) Accent else TextLo, tween(240), label = "dockTone")
+    val pill by animateColorAsState(if (sel) Accent.copy(alpha = 0.16f) else Accent.copy(alpha = 0f), tween(240), label = "dockPill")
+    val lift by animateFloatAsState(if (sel) -1.5f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "dockLift")
+    Column(
+        modifier.bounceClick(onClick = onClick).clip(RoundedCornerShape(Palette.r(26.dp))).background(pill)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(g.icon, g.label, tint = col, modifier = Modifier.size(24.dp))
-        if (a > 0.45f) {
-            Spacer(Modifier.width(5.dp))
-            Text(g.label, color = col.copy(alpha = ((a - 0.45f) / 0.55f).coerceIn(0f, 1f)), fontSize = 12.sp, maxLines = 1, fontWeight = FontWeight.SemiBold)
-        }
+        Icon(d.icon, d.label, tint = tone, modifier = Modifier.size(24.dp).graphicsLayer { translationY = lift * density })
+        Text(d.label, color = tone, fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
     }
 }

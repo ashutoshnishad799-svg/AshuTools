@@ -68,7 +68,7 @@ fun NetworkPage() {
     fun apply() { scope.launch(Dispatchers.IO) { Firewall.applyAll(ctx) } }
     fun label(m: Int) = when (m) { 1 -> "No mobile data"; 2 -> "No Wi-Fi"; 3 -> "Blocked"; else -> "Allowed" }
 
-    Page("Network", "Block mobile data or Wi-Fi per app", GBlue, Icons.Outlined.NetworkCheck) {
+    Page("Firewall", "Block mobile data or Wi-Fi for each app", GBlue, Icons.Outlined.NetworkCheck) {
         item {
             Glass {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -428,7 +428,6 @@ fun SettingsPage() = SubHost(
     root = { open -> SettingsMain(open) },
     sub = { k, back ->
         when (k) {
-            "look" -> LookSub(back)
             "perm" -> PermSub(back)
             "safe" -> SafeSub(back)
             else -> AboutSub(back)
@@ -440,8 +439,9 @@ fun SettingsPage() = SubHost(
 private fun SettingsMain(open: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    Page("Settings", "Look, permissions and safety", GCyan, Icons.Outlined.Settings) {
-        item { NavRow(Icons.Outlined.ColorLens, GViolet, "Appearance", "Themes, glass strength, animation") { open("look") } }
+    val go = LocalGo.current
+    Page("Settings", "Permissions, safety, backup and about", GCyan, Icons.Outlined.Settings) {
+        item { NavRow(Icons.Outlined.Palette, GViolet, "Appearance", "Accent, glass, corners and background") { go(P.LOOK) } }
         item { NavRow(Icons.Outlined.AdminPanelSettings, GCyan, "Permissions", "Root, instant lock, usage, overlay, calls") { open("perm") } }
         item { NavRow(Icons.Outlined.Shield, GGreen, "Safety", "Safe mode, firewall, protections") { open("safe") } }
         item { NavRow(Icons.Outlined.Info, GPink, "About Ashutool", "Version, developer and licence") { open("about") } }
@@ -472,116 +472,6 @@ private fun SettingsMain(open: (String) -> Unit) {
             }
         }
         item { CreditFooter() }
-    }
-}
-
-@Composable
-private fun ThemeCard(p: Pal, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
-    val bg = if (p.flat) Brush.verticalGradient(listOf(p.bg1, p.bg1)) else Brush.verticalGradient(listOf(p.bg1, p.bg2, p.bg3))
-    Column(Modifier.bounceClick(onClick = onClick).width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(width = 112.dp, height = 176.dp).clip(shape).background(bg)
-                .border(if (selected) 2.dp else 1.dp, if (selected) Brush.linearGradient(listOf(p.primary.a, p.primary.b)) else SolidColor(Line), shape)
-        ) {
-            if (!p.flat) Canvas(Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-                fun orb(col: Color, cx: Float, cy: Float, r: Float) =
-                    drawCircle(Brush.radialGradient(listOf(col.copy(alpha = p.orbA), Color.Transparent), center = Offset(cx, cy), radius = r), radius = r, center = Offset(cx, cy))
-                orb(p.orb1, w * 0.2f, h * 0.15f, w * 0.9f)
-                orb(p.orb2, w * 0.95f, h * 0.5f, w * 0.8f)
-                orb(p.orb3, w * 0.2f, h * 0.95f, w * 0.9f)
-            }
-            Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.fillMaxWidth(0.55f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(p.textHi.copy(alpha = 0.85f)))
-                Box(Modifier.fillMaxWidth(0.35f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(p.textLo.copy(alpha = 0.7f)))
-                Box(
-                    Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(12.dp))
-                        .background(p.tint.copy(alpha = p.glassTop + 0.05f)).border(1.dp, p.tint.copy(alpha = p.bA * 0.7f), RoundedCornerShape(12.dp))
-                ) {
-                    Canvas(Modifier.size(38.dp).align(Alignment.CenterStart).padding(7.dp)) {
-                        drawArc(p.tint.copy(alpha = 0.15f), 135f, 270f, false, style = Stroke(5f, cap = StrokeCap.Round))
-                        drawArc(p.primary.h(), 135f, 190f, false, style = Stroke(5f, cap = StrokeCap.Round))
-                    }
-                    Column(Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Box(Modifier.width(34.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(p.primary.h()))
-                        Box(Modifier.width(24.dp).height(5.dp).clip(RoundedCornerShape(3.dp)).background(p.tint.copy(alpha = 0.3f)))
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    repeat(2) { Box(Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(9.dp)).background(p.tint.copy(alpha = p.glassTop + 0.04f))) }
-                }
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.fillMaxWidth().height(20.dp).clip(RoundedCornerShape(10.dp)).background(p.tint.copy(alpha = p.glassTop + 0.08f)), contentAlignment = Alignment.Center) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        repeat(4) { i -> Box(Modifier.size(6.dp).clip(CircleShape).background(if (i == 0) p.accent else p.textLo.copy(alpha = 0.6f))) }
-                    }
-                }
-            }
-            if (selected) Box(
-                Modifier.align(Alignment.TopEnd).padding(8.dp).size(18.dp).clip(CircleShape).background(p.primary.h()),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Outlined.Check, null, tint = Ink, modifier = Modifier.size(12.dp)) }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(p.name, color = if (selected) Accent else TextLo, fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-    }
-}
-
-@Composable
-private fun LookSub(back: () -> Unit) {
-    val ctx = LocalContext.current
-    var glass by remember { mutableFloatStateOf(LockStore.int(ctx, "glass_x", 100).toFloat()) }
-    var anim by remember { mutableStateOf(Palette.animated) }
-    fun pick(i: Int) { Palette.auto = false; Palette.mode = i; LockStore.setBool(ctx, "theme_auto", false); LockStore.setInt(ctx, "theme", i) }
-    Page("Appearance", Palette.cur.name, GViolet, Icons.Outlined.ColorLens, onBack = back) {
-        item {
-            SwitchRow(
-                Icons.Outlined.ColorLens, GViolet, "Simple mode",
-                "No colours. Flat grey cards, plain icons, pure black or white. It follows dark or light, and covers the game panel and the island too.",
-                Palette.simple
-            ) {
-                Palette.simple = it
-                LockStore.setBool(ctx, "ui_simple", it)
-            }
-        }
-        item {
-            SwitchRow(Icons.Outlined.ColorLens, GViolet, "Follow system", "Pure black in dark mode, pure white in light mode", Palette.auto) {
-                Palette.auto = it
-                LockStore.setBool(ctx, "theme_auto", it)
-            }
-        }
-        item { SectionTitle("Dark themes") }
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(Palette.themes.withIndex().filter { it.value.dark }.toList()) { (i, p) -> ThemeCard(p, !Palette.auto && Palette.mode == i) { pick(i) } }
-            }
-        }
-        item { SectionTitle("Light themes") }
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(Palette.themes.withIndex().filter { !it.value.dark }.toList()) { (i, p) -> ThemeCard(p, !Palette.auto && Palette.mode == i) { pick(i) } }
-            }
-        }
-        item {
-            Glass {
-                SectionTitle("Glass strength", "${glass.toInt()}%")
-                Slider(
-                    value = glass, onValueChange = { glass = it; Palette.glass = it / 100f }, valueRange = 60f..160f,
-                    onValueChangeFinished = { LockStore.setInt(ctx, "glass_x", glass.toInt()) },
-                    colors = SliderDefaults.colors(thumbColor = Accent, activeTrackColor = Accent, inactiveTrackColor = Tint.copy(alpha = 0.15f))
-                )
-            }
-        }
-        item {
-            SwitchRow(Icons.Outlined.AutoAwesome, GPink, "Animated background", "Drifting glow on gradient themes. Only runs while the app is open", anim) {
-                anim = it
-                Palette.animated = it
-                LockStore.setBool(ctx, "anim_bg", it)
-            }
-        }
-        item { PrefSwitch("boot", true, Icons.Outlined.PowerSettingsNew, GCyan, "Start on boot", "Keeps lock, vault and sidebar active after a restart") }
     }
 }
 

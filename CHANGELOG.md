@@ -1,5 +1,27 @@
 # Changelog
 
+## 5.0.0 - Frost: the whole interface, new
+A new look and a new way around the app. Nothing that worked was taken away, it is only easier to find.
+- **Frost design.** One calm surface, one accent colour that you choose, frosted glass. Colour is used only to mean something:
+  the accent for what is on, green, amber and red for status. No more rainbow of themes.
+- **Every job has its own screen.** Five places in the bottom bar: Home, Apps, System, Battery, More. Each opens a hub, and each
+  line in the hub opens a screen of its own, with a back button. Nothing is piled onto one long page any more.
+  - **Apps:** All apps (tap an app to get its own page with open, stop, clear cache, clear data, remove, lock, freeze or hide,
+    and network), Remove and restore, Cache and data (see how big each cache is, clean one or all), App lock, Hidden apps,
+    Firewall, Usage and limits.
+  - **System:** CPU (load, every core, CPU on screen), Speed and governor, Heat, Memory, Swap and zRAM, Storage, Tasks, Display, Device.
+  - **Battery:** the battery screens as before, plus links to the Power menu and the Live notification.
+  - **More:** Games, Calls, Dynamic Island, Volume, Widgets and tiles, Customize home, Appearance, Settings.
+- **Make it yours.** Appearance: light, dark or system, pure black for OLED, 8 accent colours (and Mono), glass strength, blur,
+  sharp, soft or round corners, comfortable or compact spacing, soft glow or plain background, and a live preview.
+  Customize home: choose which cards the home screen shows, put them in your order, and pick up to 8 shortcuts.
+- **New: Screen off, Torch and Auto-rotate.** One-tap tools in the Quick tools card, as home screen widgets, as quick settings
+  tiles (control center) and as buttons for the tools widgets and the live notification. A Boost widget too.
+  Widgets and tiles can be added from the Widgets screen with one tap.
+- **New: cache size per app** and a deep clean for every app cache.
+- **Side menu** redone: frosted glass, the name has its own line (it no longer breaks into two), and every screen is listed.
+- Smoother motion: cards rise in, buttons press, the bottom bar and the numbers move with springs.
+
 ## 4.2.3 - 19 widgets, liquid glass, side menu, calmer look
 - **19 home screen widgets.** Clock bold, classic and wide (analog, with real numerals, an optional red seconds hand and an optional numbers
   switch), digital tall, stacked and serif, weekday, date card and compact, a month calendar with arrows and today marked, world clock, system stats,

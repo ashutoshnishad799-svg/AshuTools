@@ -28,4 +28,8 @@
     <string name="w_d_toolsbar">Four quick tools in a row</string>
     <string name="w_d_quote">Your own words</string>
     <string name="w_d_photo">A photo in a frame</string>
+    <string name="w_d_screenoff">One tap turns the screen off</string>
+    <string name="w_d_torch">Flashlight on or off</string>
+    <string name="w_d_rotate">Auto-rotate on or off</string>
+    <string name="w_d_boost">Clean RAM with one tap</string>
 </resources>

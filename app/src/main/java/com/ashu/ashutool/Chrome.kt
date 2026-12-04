@@ -9,9 +9,8 @@
 
 package com.ashu.ashutool
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import android.content.Intent
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -24,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,12 +47,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +94,12 @@ object NavRequest {
 /** Opens the side menu. Provided by the app, used by the menu button wherever it sits. */
 val LocalMenu = compositionLocalOf<() -> Unit> { {} }
 
+/** Goes up one screen. Null on a main screen, so the screen shows the menu button instead of a back arrow. */
+val LocalUp = compositionLocalOf<(() -> Unit)?> { null }
+
+/** Opens any screen of the app. */
+val LocalGo = compositionLocalOf<(P) -> Unit> { {} }
+
 /** Height of the floating bottom bar, so lists can end above it. */
 val LocalNavPad = compositionLocalOf { 0.dp }
 
@@ -89,98 +108,114 @@ class EntranceState(val born: Long = android.os.SystemClock.uptimeMillis()) { va
 
 val LocalEntrance = compositionLocalOf<EntranceState?> { null }
 
+/** A copy of what is on screen, so floating bars can show it blurred behind them. */
+class Backdrop(val layer: GraphicsLayer) {
+    var pos: Offset = Offset.Zero
+}
+
+val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
+
+/**
+ * Frosted glass for the bars and panels that float over the page. On Android 12 and newer it shows a blurred copy of the page
+ * behind it. On older phones it is a calm, nearly solid surface.
+ */
+@Composable
+fun Frost(modifier: Modifier = Modifier, shape: Shape, content: @Composable BoxScope.() -> Unit) {
+    val pal = Palette.cur
+    val bd = LocalBackdrop.current
+    val blur = Build.VERSION.SDK_INT >= 31 && bd != null
+    var mine by remember { mutableStateOf(Offset.Zero) }
+    val veil = if (pal.dark) {
+        if (blur) pal.bg1.copy(alpha = 0.50f) else pal.bg2.copy(alpha = 0.95f)
+    } else {
+        if (blur) Color.White.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.94f)
+    }
+    val rim = if (pal.dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.85f)
+    Box(modifier.clip(shape).onGloballyPositioned { mine = it.positionInRoot() }) {
+        if (blur && bd != null) {
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer { renderEffect = BlurEffect(44f, 44f, TileMode.Clamp) }
+                    .drawBehind { translate(bd.pos.x - mine.x, bd.pos.y - mine.y) { drawLayer(bd.layer) } }
+            )
+        }
+        Box(Modifier.matchParentSize().background(veil).border(1.dp, rim, shape))
+        content()
+    }
+}
+
 @Composable
 fun MenuButton(modifier: Modifier = Modifier) {
     val open = LocalMenu.current
-    Box(
-        modifier.bounceClick(onClick = open).size(42.dp).clip(RoundedCornerShape(14.dp)).background(Surf2).border(1.dp, Line, RoundedCornerShape(14.dp)),
-        contentAlignment = Alignment.Center
-    ) { Icon(Icons.Outlined.Menu, "Menu", tint = TextHi, modifier = Modifier.size(22.dp)) }
+    Box(modifier) { CircleBtn(Icons.Outlined.Menu, "Menu", open) }
 }
 
-private class Entry(val page: P, val title: String, val line: String)
-
-private val SECTIONS: List<Pair<String, List<Entry>>> = listOf(
-    "Monitor" to listOf(
-        Entry(P.HOME, "Home", "Quick actions and the live state of your phone"),
-        Entry(P.BATTERY, "Battery and power", "Health, drain, charging and power tools"),
-        Entry(P.CPU, "CPU and heat", "Speed, governor, cores and temperature"),
-        Entry(P.MEMORY, "Memory and tasks", "RAM, running apps and storage")
-    ),
-    "Control" to listOf(
-        Entry(P.MANAGER, "Apps", "Manage, lock, hide and block network"),
-        Entry(P.GAMES, "Games", "Game mode, sidebar and performance"),
-        Entry(P.CALLS, "Calls", "A small floating call control"),
-        Entry(P.USAGE, "Usage", "Screen time and what used your battery")
-    ),
-    "Style" to listOf(
-        Entry(P.ISLAND, "Island", "Notifications and media on the top"),
-        Entry(P.SOUND, "Volume", "A clean volume panel and sound modes"),
-        Entry(P.NOTIFY, "Alerts", "The live notification and its lines"),
-        Entry(P.WIDGETS, "Widgets", "Home screen widgets, tiles and tools"),
-        Entry(P.SETTINGS, "Settings", "Look, permissions, display and device")
-    )
+/** The groups of the side menu. Each entry is a screen of the app. */
+private val DRAWER: List<Pair<String, List<P>>> = listOf(
+    "Overview" to listOf(P.HOME),
+    "Apps" to listOf(P.MANAGER, P.APPREMOVE, P.APPCLEAN, P.LOCK, P.HIDE, P.NETWORK, P.USAGE),
+    "System" to listOf(P.CPU, P.CPUCTRL, P.THERMAL, P.MEMORY, P.SWAP, P.PROCESSES, P.STORAGE, P.DISPLAY, P.DEVICE),
+    "Battery" to listOf(P.BATTERY, P.POWER, P.NOTIFY),
+    "More" to listOf(P.GAMES, P.CALLS, P.ISLAND, P.SOUND, P.WIDGETS),
+    "Customize" to listOf(P.EDITHOME, P.LOOK, P.SETTINGS)
 )
 
-/** The side menu: every part of the app with one line about it. Slides in from the left, closes on a tap outside or back. */
+/** The side menu. Slides in from the left over frosted glass, closes on a tap outside or back. */
 @Composable
 fun SideMenu(open: Boolean, root: Boolean?, current: P, onGo: (P) -> Unit, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(open, enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).pointerInput(Unit) { detectTapGestures { onClose() } })
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { onClose() } })
         }
         AnimatedVisibility(
             open,
             enter = slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it } + fadeIn(tween(200)),
             exit = slideOutHorizontally(tween(240, easing = FastOutSlowInEasing)) { -it } + fadeOut(tween(160))
         ) {
-            val shape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
-            Column(
-                Modifier.width(312.dp).fillMaxHeight().clip(shape).background(DialogBg).border(1.dp, Line, shape)
-                    .statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 16.dp)
-            ) {
-                Row(Modifier.padding(start = 6.dp, end = 6.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GradIcon(Icons.Outlined.Bolt, GTeal, 46.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(Credits.APP, color = TextHi, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("Version ${BuildConfig.VERSION_NAME}", color = TextLo, fontSize = 12.sp)
+            Frost(Modifier.width(316.dp).fillMaxHeight(), RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp)) {
+                Column(
+                    Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                        .verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 18.dp)
+                ) {
+                    // The name has a line of its own, so it never breaks into two lines. The root state sits under it.
+                    Row(Modifier.padding(start = 6.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        GradIcon(Icons.Outlined.Bolt, GTeal, 46.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(Credits.APP, color = TextHi, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                            Text("Version ${BuildConfig.VERSION_NAME}", color = TextLo, fontSize = 12.sp, maxLines = 1)
+                        }
                     }
-                    RootChip(root)
-                }
-                var n = 0
-                for ((title, items) in SECTIONS) {
-                    Text(
-                        title.uppercase(), color = TextLo, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 6.dp)
-                    )
-                    for (e in items) {
-                        MenuRow(e, e.page.tab == current.tab, n++, open) { onGo(e.page) }
+                    Row(Modifier.padding(start = 6.dp, top = 12.dp, bottom = 4.dp)) { RootChip(root) }
+                    var n = 0
+                    for ((title, items) in DRAWER) {
+                        Text(
+                            title.uppercase(), color = TextLo, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+                            modifier = Modifier.padding(start = 10.dp, top = 18.dp, bottom = 6.dp)
+                        )
+                        for (p in items) MenuRow(p, p == current, n++, open) { onGo(p) }
                     }
+                    Spacer(Modifier.height(16.dp))
+                    CreditFooter()
                 }
-                Spacer(Modifier.height(10.dp))
-                CreditFooter()
             }
         }
     }
 }
 
 @Composable
-private fun MenuRow(e: Entry, selected: Boolean, index: Int, open: Boolean, onClick: () -> Unit) {
-    val a by animateFloatAsState(if (open) 1f else 0f, tween(300, delayMillis = 70 + index * 28, easing = FastOutSlowInEasing), label = "menurow")
-    val shape = RoundedCornerShape(16.dp)
+private fun MenuRow(p: P, selected: Boolean, index: Int, open: Boolean, onClick: () -> Unit) {
+    val a by animateFloatAsState(if (open) 1f else 0f, tween(300, delayMillis = 60 + index * 18, easing = FastOutSlowInEasing), label = "menurow")
+    val shape = RoundedCornerShape(Palette.r(18.dp))
     Row(
-        Modifier.graphicsLayer { alpha = a; translationX = (1f - a) * -36f }
+        Modifier.graphicsLayer { alpha = a; translationX = (1f - a) * -28f }
             .fillMaxWidth().bounceClick(onClick = onClick).clip(shape)
-            .background(if (selected) Accent.copy(alpha = 0.14f) else Color.Transparent)
-            .padding(horizontal = 8.dp, vertical = 9.dp),
+            .background(if (selected) Accent.copy(alpha = 0.16f) else Color.Transparent)
+            .padding(horizontal = 10.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        GradIcon(e.page.icon, GTeal, 38.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(e.title, color = if (selected) Accent else TextHi, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(e.line, color = TextLo, fontSize = 11.sp, maxLines = 2)
-        }
+        Icon(p.icon, null, tint = if (selected) Accent else TextLo, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(p.label, color = if (selected) Accent else TextHi, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
     }
 }
