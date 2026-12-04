@@ -53,10 +53,11 @@ fun WidgetsPage() {
         item {
             Glass {
                 SectionTitle("One-tap tools", "home screen and control center")
-                Hint("Screen off, torch, auto-rotate and boost. Add each one to the home screen as a widget, or to the quick settings panel as a tile.")
+                Hint("Tools, Tools bar, Screen off, Torch, Auto-rotate and Boost. Tap a button to add it to the home screen as a widget, or to the quick settings panel as a tile. In the launcher these widgets are first in the Ashutool list.")
                 SubLabel("Home screen widgets")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
+                        "Tools" to ToolsWidget::class.java, "Tools bar" to ToolsBarWidget::class.java,
                         "Screen off" to ScreenOffWidget::class.java, "Torch" to TorchWidget::class.java,
                         "Rotate" to RotateWidget::class.java, "Boost" to BoostWidget::class.java
                     ).forEach { (n, c) ->

@@ -38,7 +38,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -300,22 +302,26 @@ private fun PageHost(p: P, root: Boolean?) {
 }
 
 /**
- * The floating bottom bar. Frosted glass over the page. The place you are in is a soft pill with its name,
- * the others are quiet icons with a small label.
+ * The floating bottom bar. Small and quiet: frosted glass over the page, one slim row. The place you are in is a soft pill
+ * that carries its name, the other four are plain icons, so the bar stays low and never covers much of the page.
  */
 @Composable
 fun DockBar(selected: Dock, modifier: Modifier = Modifier, onHeight: (Int) -> Unit, onSelect: (Dock) -> Unit) {
-    val shape = RoundedCornerShape(Palette.r(34.dp))
+    val shape = RoundedCornerShape(Palette.r(30.dp))
     Box(
-        modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)
+        modifier.fillMaxWidth().onSizeChanged { onHeight(it.height) }.navigationBarsPadding()
+            .padding(start = 22.dp, end = 22.dp, top = 6.dp, bottom = 8.dp)
     ) {
         Frost(Modifier.fillMaxWidth(), shape) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 5.dp, vertical = 5.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Dock.entries.forEach { d -> DockItem(d, d == selected, Modifier.weight(1f)) { onSelect(d) } }
+                Dock.entries.forEach { d ->
+                    val w by animateFloatAsState(if (d == selected) 2.3f else 1f, tween(280, easing = FastOutSlowInEasing), label = "dockW")
+                    DockItem(d, d == selected, Modifier.weight(w)) { onSelect(d) }
+                }
             }
         }
     }
@@ -323,15 +329,18 @@ fun DockBar(selected: Dock, modifier: Modifier = Modifier, onHeight: (Int) -> Un
 
 @Composable
 private fun DockItem(d: Dock, sel: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val tone by animateColorAsState(if (sel) Accent else TextLo, tween(240), label = "dockTone")
-    val pill by animateColorAsState(if (sel) Accent.copy(alpha = 0.16f) else Accent.copy(alpha = 0f), tween(240), label = "dockPill")
-    val lift by animateFloatAsState(if (sel) -1.5f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "dockLift")
-    Column(
-        modifier.bounceClick(onClick = onClick).clip(RoundedCornerShape(Palette.r(26.dp))).background(pill)
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    val tone by animateColorAsState(if (sel) Accent else TextLo, tween(220), label = "dockTone")
+    val pill by animateColorAsState(if (sel) Accent.copy(alpha = 0.16f) else Accent.copy(alpha = 0f), tween(220), label = "dockPill")
+    Row(
+        modifier.bounceClick(onClick = onClick).clip(RoundedCornerShape(Palette.r(24.dp))).background(pill)
+            .padding(vertical = 9.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(d.icon, d.label, tint = tone, modifier = Modifier.size(24.dp).graphicsLayer { translationY = lift * density })
-        Text(d.label, color = tone, fontSize = 11.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+        Icon(d.icon, d.label, tint = tone, modifier = Modifier.size(22.dp))
+        if (sel) {
+            Spacer(Modifier.width(6.dp))
+            Text(d.label, color = tone, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }

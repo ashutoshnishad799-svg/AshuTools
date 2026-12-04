@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -218,16 +220,26 @@ fun Page(
     CompositionLocalProvider(LocalEntrance provides entrance) {
         Column(Modifier.fillMaxSize().statusBarsPadding().then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier)) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(54.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(50.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (up != null) CircleBtn(Icons.AutoMirrored.Outlined.ArrowBack, "Back", up) else MenuButton()
                 Spacer(Modifier.weight(1f))
                 if (action != null) action()
             }
+            // Cards that scroll up under the buttons fade out softly instead of being cut off
+            val fade = with(LocalDensity.current) { 16.dp.toPx() }
             LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 24.dp + LocalNavPad.current),
+                Modifier.fillMaxSize()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            Brush.verticalGradient(listOf(Color.Transparent, Color.Black), startY = 0f, endY = fade),
+                            blendMode = BlendMode.DstIn
+                        )
+                    },
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp + LocalNavPad.current),
                 verticalArrangement = Arrangement.spacedBy(Palette.p(12.dp)),
                 content = {
                     item { PageTitle(title, sub) }

@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
 /** Which cards the home screen shows and in what order, and which shortcuts sit on it. The user changes both in Customize home. */
 object HomeCfg {
     val ALL = listOf("battery", "stats", "tools", "pins", "boost", "cpu", "ram")
-    private val DEFAULT = listOf("battery", "stats", "tools", "pins", "boost")
+    private val DEFAULT = listOf("battery", "stats", "pins", "boost")
     private val DEFAULT_PINS = listOf(P.MANAGER, P.CPU, P.MEMORY, P.THERMAL, P.GAMES, P.LOCK, P.WIDGETS, P.SETTINGS)
 
     fun title(key: String): String = when (key) {
@@ -201,7 +201,7 @@ private fun Shortcut(p: P, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.bounceClick(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         GradIcon(p.icon, GTeal, 46.dp)
         Text(
-            p.label, color = TextHi, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center, minLines = 2,
+            p.label, color = TextHi, fontSize = 11.sp, maxLines = 2, textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp)
         )
     }
@@ -398,7 +398,6 @@ fun SystemHub() {
 @Composable
 fun MoreHub() {
     Page("More", "Games, calls, island, widgets and looks", GTeal, Icons.Outlined.MoreHoriz) {
-        item { QuickToolsCard() }
         item { GroupLabel("Play") }
         item { DoorRow(P.GAMES, "Game mode, side bar and performance") }
         item { DoorRow(P.CALLS, "A small floating call control") }

@@ -32,15 +32,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -66,11 +69,14 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 /** The one font of the app: Inter, kept to the letters and signs the app uses, so it adds very little to the size. */
 val AppFont = FontFamily(
@@ -120,16 +126,14 @@ val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
  * behind it. On older phones it is a calm, nearly solid surface.
  */
 @Composable
-fun Frost(modifier: Modifier = Modifier, shape: Shape, content: @Composable BoxScope.() -> Unit) {
+fun Frost(modifier: Modifier = Modifier, shape: Shape, strength: Float = -1f, content: @Composable BoxScope.() -> Unit) {
     val pal = Palette.cur
     val bd = LocalBackdrop.current
     val blur = Build.VERSION.SDK_INT >= 31 && bd != null
     var mine by remember { mutableStateOf(Offset.Zero) }
-    val veil = if (pal.dark) {
-        if (blur) pal.bg1.copy(alpha = 0.50f) else pal.bg2.copy(alpha = 0.95f)
-    } else {
-        if (blur) Color.White.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.94f)
-    }
+    // strength is how solid the veil is, 0 to 1. Without a number the veil is light with blur and nearly solid without it.
+    val a = if (strength >= 0f) strength else if (blur) 0.55f else 0.95f
+    val veil = if (pal.dark) pal.bg1.copy(alpha = a) else Color.White.copy(alpha = a)
     val rim = if (pal.dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.85f)
     Box(modifier.clip(shape).onGloballyPositioned { mine = it.positionInRoot() }) {
         if (blur && bd != null) {
@@ -160,61 +164,80 @@ private val DRAWER: List<Pair<String, List<P>>> = listOf(
     "Customize" to listOf(P.EDITHOME, P.LOOK, P.SETTINGS)
 )
 
-/** The side menu. Slides in from the left over frosted glass, closes on a tap outside or back. */
+/** A small round button, for the corner of a panel. */
+@Composable
+private fun MiniBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String, onClick: () -> Unit) {
+    Box(
+        Modifier.bounceClick(onClick = onClick).size(36.dp).clip(CircleShape).background(Surf2).border(1.dp, Line, CircleShape),
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, desc, tint = TextHi, modifier = Modifier.size(18.dp)) }
+}
+
+/**
+ * The side menu. It opens and closes with one moving value, so the close is as visible as the open: the panel slides
+ * back out to the left and the dim behind it fades away. It closes with the cross, a tap outside, or back.
+ */
 @Composable
 fun SideMenu(open: Boolean, root: Boolean?, current: P, onGo: (P) -> Unit, onClose: () -> Unit) {
+    val p by animateFloatAsState(
+        if (open) 1f else 0f, tween(if (open) 320 else 260, easing = FastOutSlowInEasing), label = "drawer"
+    )
+    if (p <= 0.001f && !open) return
+    val width = 304.dp
+    val widthPx = with(LocalDensity.current) { width.toPx() }
     Box(Modifier.fillMaxSize()) {
-        AnimatedVisibility(open, enter = fadeIn(tween(220)), exit = fadeOut(tween(200))) {
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).pointerInput(Unit) { detectTapGestures { onClose() } })
-        }
-        AnimatedVisibility(
-            open,
-            enter = slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it } + fadeIn(tween(200)),
-            exit = slideOutHorizontally(tween(240, easing = FastOutSlowInEasing)) { -it } + fadeOut(tween(160))
+        Box(
+            Modifier.fillMaxSize().graphicsLayer { alpha = p }.background(Color.Black.copy(alpha = 0.50f))
+                .pointerInput(Unit) { detectTapGestures { onClose() } }
+        )
+        Frost(
+            Modifier.width(width).fillMaxHeight().offset { IntOffset((-(1f - p) * widthPx).roundToInt(), 0) },
+            RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp), 0.90f
         ) {
-            Frost(Modifier.width(316.dp).fillMaxHeight(), RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp)) {
-                Column(
-                    Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-                        .verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 18.dp)
-                ) {
-                    // The name has a line of its own, so it never breaks into two lines. The root state sits under it.
-                    Row(Modifier.padding(start = 6.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        GradIcon(Icons.Outlined.Bolt, GTeal, 46.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(Credits.APP, color = TextHi, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                            Text("Version ${BuildConfig.VERSION_NAME}", color = TextLo, fontSize = 12.sp, maxLines = 1)
-                        }
+            Column(
+                Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 16.dp)
+            ) {
+                // The name has a line of its own, so it never breaks into two lines. The root state sits under it.
+                Row(Modifier.padding(start = 6.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GradIcon(Icons.Outlined.Bolt, GTeal, 44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(Credits.APP, color = TextHi, fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Version ${BuildConfig.VERSION_NAME}", color = TextLo, fontSize = 12.sp, maxLines = 1)
                     }
-                    Row(Modifier.padding(start = 6.dp, top = 12.dp, bottom = 4.dp)) { RootChip(root) }
-                    var n = 0
-                    for ((title, items) in DRAWER) {
-                        Text(
-                            title.uppercase(), color = TextLo, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
-                            modifier = Modifier.padding(start = 10.dp, top = 18.dp, bottom = 6.dp)
-                        )
-                        for (p in items) MenuRow(p, p == current, n++, open) { onGo(p) }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    CreditFooter()
+                    MiniBtn(Icons.Outlined.Close, "Close menu", onClose)
                 }
+                Row(Modifier.padding(start = 6.dp, top = 12.dp, bottom = 2.dp)) { RootChip(root) }
+                var n = 0
+                for ((title, items) in DRAWER) {
+                    Text(
+                        title.uppercase(), color = TextLo, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+                        modifier = Modifier.padding(start = 10.dp, top = 16.dp, bottom = 4.dp)
+                    )
+                    for (pg in items) MenuRow(pg, pg == current, n++, p) { onGo(pg) }
+                }
+                Spacer(Modifier.height(12.dp))
+                CreditFooter()
             }
         }
     }
 }
 
 @Composable
-private fun MenuRow(p: P, selected: Boolean, index: Int, open: Boolean, onClick: () -> Unit) {
-    val a by animateFloatAsState(if (open) 1f else 0f, tween(300, delayMillis = 60 + index * 18, easing = FastOutSlowInEasing), label = "menurow")
+private fun MenuRow(p: P, selected: Boolean, index: Int, progress: Float, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Palette.r(18.dp))
+    // The rows come in a little after the panel, one after the other, and leave with it
+    val start = (index * 0.012f).coerceAtMost(0.35f)
+    val k = ((progress - start) / (1f - start)).coerceIn(0f, 1f)
     Row(
-        Modifier.graphicsLayer { alpha = a; translationX = (1f - a) * -28f }
+        Modifier.graphicsLayer { alpha = k; translationX = (1f - k) * -24f }
             .fillMaxWidth().bounceClick(onClick = onClick).clip(shape)
             .background(if (selected) Accent.copy(alpha = 0.16f) else Color.Transparent)
-            .padding(horizontal = 10.dp, vertical = 11.dp),
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(p.icon, null, tint = if (selected) Accent else TextLo, modifier = Modifier.size(22.dp))
+        Icon(p.icon, null, tint = if (selected) Accent else TextLo, modifier = Modifier.size(21.dp))
         Spacer(Modifier.width(14.dp))
         Text(p.label, color = if (selected) Accent else TextHi, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
     }

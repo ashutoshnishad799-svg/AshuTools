@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.0.0 - fixes after the first test (same version)
+- **Bottom bar** is slim now: one low row, the place you are in is a pill with its name, the other four are plain icons.
+  It takes about half the height it did, and the lists end above it.
+- **Side menu** has a close button (the cross) and a visible close: the panel slides back out and the dim fades. It is narrower,
+  so there is more room to tap outside, and the glass is stronger so the page behind it no longer shows through the text.
+- **Quick tools** are no longer on Home by default and are gone from More. You can still add the card from Customize home.
+- **Widgets:** the Tools, Tools bar, Screen off, Torch, Auto-rotate and Clean RAM widgets now come first in the Ashutool list of
+  the launcher, with a picture each, and Tools and Tools bar can be added with one tap from Widgets and tiles.
+- **Volume panel** redrawn like OxygenOS: a tall pill with the white level and the speaker inside, a round "more" button under it,
+  and a frosted System volume screen with Media, Ring, Notification and Alarm and a Settings button. Tap the Ring icon to go
+  ring, vibrate, silent.
+- Cards that scroll under the top buttons fade out softly instead of being cut off.
+
 ## 5.0.0 - Frost: the whole interface, new
 A new look and a new way around the app. Nothing that worked was taken away, it is only easier to find.
 - **Frost design.** One calm surface, one accent colour that you choose, frosted glass. Colour is used only to mean something:

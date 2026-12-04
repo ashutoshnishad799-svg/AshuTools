@@ -68,7 +68,7 @@ private fun SoundMain(back: (() -> Unit)? = null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Small", "Medium", "Big").forEachIndexed { i, n -> Chip(n, size == i, GCyan) { size = i; LockStore.setInt(ctx, "vp_size", i) } }
                 }
-                Text("Small is one slider. Medium has media, ring and alarm. Big is larger and has more.", color = TextLo, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
+                Text("Small is one tall slider. Medium is the slider with a round button that opens every volume, like OxygenOS. Big opens every volume at once.", color = TextLo, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
             }
         }
         item {

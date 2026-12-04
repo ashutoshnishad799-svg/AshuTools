@@ -11,6 +11,8 @@
 package com.ashu.ashutool
 
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.graphics.PixelFormat
 import android.media.AudioManager
 import android.os.Handler
@@ -123,14 +125,19 @@ object Ringer {
     }
 }
 
-private class VolCh(val stream: Int, val label: String, val icon: ImageVector)
+private class VolCh(val stream: Int, val label: String, val icon: ImageVector, val mutedIcon: ImageVector)
 
 /**
- * The Ashutool volume panel. It opens from the quick settings tile, the Home page and the game sidebar.
- * Small shows one slider, Medium shows media, ring and alarm, Big shows more and is larger.
+ * The Ashutool volume panel, drawn like the one in OxygenOS. It opens from the quick settings tile, the Home page and the
+ * game sidebar. Small is one tall slider. Medium is the same slider with a round "more" button under it, and the button opens
+ * every volume on a frosted full screen with a Settings button. Big opens every volume at once.
  * It sits on the left or right edge, follows the volume keys while it is open and closes by itself.
  */
 object VolumePanel {
+    private const val PILL_W = 50
+    private const val PILL_H = 196
+    private const val MORE_GAP = 8
+
     private val main = Handler(Looper.getMainLooper())
     private var overlay: Overlay? = null
     private var touch by mutableIntStateOf(0)
@@ -151,32 +158,50 @@ object VolumePanel {
 
     fun show(ctx: Context) {
         val app = ctx.applicationContext
+        present(app, LockStore.int(app, "vp_size", 1).coerceIn(0, 2) == 2, false)
+    }
+
+    /** Every volume on a full screen. Called by the "more" button. */
+    private fun expand(app: Context) = present(app, true, true)
+
+    private fun present(app: Context, all: Boolean, force: Boolean) {
         if (!Settings.canDrawOverlays(app)) { toast(app, "Allow draw over other apps first"); return }
         val ov = overlay ?: Overlay(app).also { overlay = it }
         touch++
-        if (ov.isShown && !closing) return
+        if (ov.isShown && !closing && !force) return
         closing = false
         val d = app.resources.displayMetrics.density
         val mode = LockStore.int(app, "vp_size", 1).coerceIn(0, 2)
         val side = LockStore.int(app, "vp_side", 1).coerceIn(0, 1)
         val (_, sh) = screenSize(app)
         val inCall = Calls.state == TelephonyManager.CALL_STATE_OFFHOOK
-        val count = channels(mode, inCall).size
-        val sliderW = when (mode) { 0 -> 46; 1 -> 52; else -> 66 }
-        val w = ((count * (sliderW + 14) + 26) * d).toInt()
-        val sliderH = when (mode) { 0 -> 150; 1 -> 190; else -> 250 }
-        val h = ((sliderH + 120) * d).toInt().coerceAtMost((sh * 0.92f).toInt())
-        val lp = WindowManager.LayoutParams(
-            w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        )
-        lp.gravity = (if (side == 0) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
-        lp.x = (4 * d).toInt()
+        val lp: WindowManager.LayoutParams
+        if (all) {
+            lp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            )
+            lp.gravity = Gravity.CENTER
+            Glassy.blur(app, lp, 30)
+        } else {
+            val w = ((PILL_W + 14) * d).toInt()
+            val h = ((PILL_H + (if (mode == 0) 0 else MORE_GAP + PILL_W) + 16) * d).toInt()
+            lp = WindowManager.LayoutParams(
+                w, h, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                    WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            )
+            lp.gravity = (if (side == 0) Gravity.START else Gravity.END) or Gravity.TOP
+            lp.x = (6 * d).toInt()
+            lp.y = (sh * 0.17f).toInt()
+        }
         open = true
-        ov.show(lp, onOutside = { hide() }) { Content(app, mode, side, sliderW, sliderH, inCall) }
+        ov.show(lp, onOutside = { hide() }) { Content(app, side, mode, inCall, all) }
         if (!ov.isShown) open = false
     }
 
@@ -186,26 +211,28 @@ object VolumePanel {
         closing = true
         main.postDelayed({
             if (closing) { ov.remove(); closing = false; open = false }
-        }, 230)
+        }, 240)
     }
 
-    private fun channels(mode: Int, inCall: Boolean): List<VolCh> {
-        val media = VolCh(AudioManager.STREAM_MUSIC, "Media", Icons.Outlined.MusicNote)
-        val ring = VolCh(AudioManager.STREAM_RING, "Ring", Icons.Outlined.Notifications)
-        val alarm = VolCh(AudioManager.STREAM_ALARM, "Alarm", Icons.Outlined.Alarm)
-        val call = VolCh(AudioManager.STREAM_VOICE_CALL, "Call", Icons.Outlined.Call)
-        val alerts = VolCh(AudioManager.STREAM_NOTIFICATION, "Alerts", Icons.Outlined.NotificationsActive)
-        return when (mode) {
-            0 -> listOf(if (inCall) call else media)
-            1 -> if (inCall) listOf(call, media, ring) else listOf(media, ring, alarm)
-            else -> if (inCall) listOf(call, media, ring, alarm) else listOf(media, ring, alarm, alerts)
-        }
+    private fun media() = VolCh(AudioManager.STREAM_MUSIC, "Media", Icons.Outlined.VolumeUp, Icons.Outlined.VolumeOff)
+    private fun ring() = VolCh(AudioManager.STREAM_RING, "Ring", Icons.Outlined.MusicNote, Icons.Outlined.MusicOff)
+    private fun alerts() = VolCh(AudioManager.STREAM_NOTIFICATION, "Notification", Icons.Outlined.Notifications, Icons.Outlined.NotificationsOff)
+    private fun alarm() = VolCh(AudioManager.STREAM_ALARM, "Alarm", Icons.Outlined.Alarm, Icons.Outlined.AlarmOff)
+    private fun call() = VolCh(AudioManager.STREAM_VOICE_CALL, "Call", Icons.Outlined.Call, Icons.Outlined.VolumeOff)
+
+    private fun openSettings(ctx: Context) {
+        try {
+            ctx.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {}
     }
 
     @Composable
-    private fun Content(ctx: Context, mode: Int, side: Int, sliderW: Int, sliderH: Int, inCall: Boolean) {
+    private fun Content(ctx: Context, side: Int, mode: Int, inCall: Boolean, all: Boolean) {
         val am = remember { ctx.getSystemService(AudioManager::class.java) }
-        val chans = remember(mode, inCall) { channels(mode, inCall) }
+        val chans = remember(inCall, all) {
+            if (all) (if (inCall) listOf(call(), media(), ring(), alarm()) else listOf(media(), ring(), alerts(), alarm()))
+            else listOf(if (inCall) call() else media())
+        }
         val vols = remember { mutableStateMapOf<Int, Float>() }
         val dragging = remember { mutableStateMapOf<Int, Boolean>() }
         var ringer by remember { mutableIntStateOf(Ringer.mode(ctx)) }
@@ -225,75 +252,115 @@ object VolumePanel {
         }
         // Close by itself after a few quiet seconds. Any touch or volume change starts the count again.
         LaunchedEffect(touch) {
-            delay(seconds * 1000L)
+            delay(seconds * (if (all) 3000L else 1000L))
             hide()
         }
-        val a by animateFloatAsState(if (closing) 0f else 1f, tween(220, easing = FastOutSlowInEasing), label = "vpa")
-        val shape = RoundedCornerShape(if (mode == 2) 34.dp else 28.dp)
-        val pal = Palette.cur
-        Column(
-            Modifier.fillMaxSize().padding(6.dp)
-                .graphicsLayer {
-                    alpha = a
-                    val sc = 0.92f + 0.08f * a
-                    scaleX = sc; scaleY = sc
-                    translationX = (1f - a) * 40f * (if (side == 0) -1f else 1f)
+        val out by animateFloatAsState(if (closing) 0f else 1f, tween(220, easing = FastOutSlowInEasing), label = "vpOut")
+        var shown by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { shown = true }
+        val inn by animateFloatAsState(if (shown) 1f else 0f, tween(320, easing = FastOutSlowInEasing), label = "vpIn")
+        val k = out * inn
+
+        val change: (VolCh, Float) -> Unit = { c, f ->
+            dragging[c.stream] = true
+            vols[c.stream] = f
+            touch++
+            try {
+                val mx = am.getStreamMaxVolume(c.stream).coerceAtLeast(1)
+                am.setStreamVolume(c.stream, (f * mx + 0.5f).toInt().coerceIn(0, mx), 0)
+            } catch (_: Exception) {}
+        }
+
+        if (!all) {
+            val c = chans[0]
+            val dir = if (side == 0) -1f else 1f
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = 7.dp, vertical = 8.dp)
+                    .graphicsLayer { alpha = k; translationX = (1f - k) * 40f * dir },
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Pill(
+                    vols[c.stream] ?: 0f, false, PILL_W.dp, PILL_H.dp, if ((vols[c.stream] ?: 0f) <= 0f) c.mutedIcon else c.icon, false,
+                    onChange = { f -> change(c, f) }, onDone = { dragging[c.stream] = false }, onIcon = null
+                )
+                if (mode != 0) {
+                    Spacer(Modifier.height(MORE_GAP.dp))
+                    Box(
+                        Modifier.size(PILL_W.dp).clip(CircleShape).background(Color.White)
+                            .pointerInput(Unit) { detectTapGestures { expand(ctx) } },
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Outlined.MoreHoriz, "All volumes", tint = Color(0xFF3F454B), modifier = Modifier.size(24.dp)) }
                 }
-                .clip(shape)
-                .background(Color(0xFF15181D))
-                .border(1.dp, Color(0xFF2B3038), shape)
-                .padding(horizontal = 10.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+            }
+        } else {
+            val blurOn = Build.VERSION.SDK_INT >= 31 && Palette.realBlur
+            val top = Color(0xFF2A444C).copy(alpha = if (blurOn) 0.55f else 0.92f)
+            val bottom = Color(0xFF16262C).copy(alpha = if (blurOn) 0.70f else 0.96f)
             Box(
-                Modifier.size(if (mode == 0) 38.dp else 44.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xFF262B33))
-                    .pointerInput(Unit) {
-                        detectTapGestures {
-                            touch++
-                            ringer = Ringer.cycle(ctx) { ringer = it }
+                Modifier.fillMaxSize().graphicsLayer { alpha = k }
+                    .background(Brush.verticalGradient(listOf(top, bottom)))
+                    .pointerInput(Unit) { detectTapGestures { hide() } }
+            ) {
+                Column(
+                    Modifier.fillMaxSize().padding(top = 92.dp, bottom = 52.dp)
+                        .graphicsLayer { val sc = 0.96f + 0.04f * k; scaleX = sc; scaleY = sc },
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(Icons.Outlined.VolumeUp, null, tint = Color.White, modifier = Modifier.size(44.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("System volume", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.weight(1f))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        chans.forEach { c ->
+                            val ringLike = c.stream == AudioManager.STREAM_RING || c.stream == AudioManager.STREAM_NOTIFICATION
+                            val muted = ringLike && ringer != Ringer.NORMAL
+                            val frac = vols[c.stream] ?: 0f
+                            Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Pill(
+                                    frac, muted, PILL_W.dp, PILL_H.dp, if (muted || frac <= 0f) c.mutedIcon else c.icon, true,
+                                    onChange = { f -> change(c, f) }, onDone = { dragging[c.stream] = false },
+                                    onIcon = if (c.stream == AudioManager.STREAM_RING) ({ touch++; ringer = Ringer.cycle(ctx) { ringer = it } }) else null
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    if (c.stream == AudioManager.STREAM_RING && ringer == Ringer.VIBRATE) "Vibrate" else c.label,
+                                    color = Color.White, fontSize = 13.sp, maxLines = 1, softWrap = false
+                                )
+                            }
                         }
-                    },
-                contentAlignment = Alignment.Center
-            ) { Icon(Ringer.icon(ringer), Ringer.label(ringer), tint = TextHi, modifier = Modifier.size(if (mode == 0) 20.dp else 24.dp)) }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                chans.forEach { c ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            "${((vols[c.stream] ?: 0f) * 100).toInt()}",
-                            color = TextHi, fontSize = if (mode == 2) 13.sp else 11.sp, fontWeight = FontWeight.SemiBold
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        VSlider(vols[c.stream] ?: 0f, sliderW.dp, sliderH.dp, Accent,
-                            onChange = { f ->
-                                dragging[c.stream] = true
-                                vols[c.stream] = f
-                                touch++
-                                try {
-                                    val mx = am.getStreamMaxVolume(c.stream).coerceAtLeast(1)
-                                    am.setStreamVolume(c.stream, (f * mx + 0.5f).toInt().coerceIn(0, mx), 0)
-                                } catch (_: Exception) {}
-                            },
-                            onDone = { dragging[c.stream] = false }
-                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Column(
+                        Modifier.pointerInput(Unit) { detectTapGestures { openSettings(ctx); hide() } },
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            Modifier.size(56.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center
+                        ) { Icon(Icons.Outlined.Settings, "Settings", tint = Color.White, modifier = Modifier.size(26.dp)) }
                         Spacer(Modifier.height(8.dp))
-                        Icon(c.icon, c.label, tint = TextLo, modifier = Modifier.size(if (mode == 2) 22.dp else 18.dp))
-                        if (mode != 0) Text(c.label, color = TextLo, fontSize = 9.sp)
+                        Text("Settings", color = Color.White, fontSize = 15.sp)
                     }
                 }
             }
         }
     }
 
+    /** One tall pill. The white part rises from the bottom with the volume and carries the icon. */
     @Composable
-    private fun VSlider(frac: Float, w: Dp, h: Dp, accent: Color, onChange: (Float) -> Unit, onDone: () -> Unit) {
+    private fun Pill(
+        frac: Float, muted: Boolean, w: Dp, h: Dp, icon: ImageVector, wide: Boolean,
+        onChange: (Float) -> Unit, onDone: () -> Unit, onIcon: (() -> Unit)?
+    ) {
         val change by rememberUpdatedState(onChange)
         val done by rememberUpdatedState(onDone)
-        val shape = RoundedCornerShape(16.dp)
-        val f by animateFloatAsState(frac.coerceIn(0f, 1f), tween(90), label = "vf")
+        val f by animateFloatAsState(if (muted) 0f else frac.coerceIn(0f, 1f), tween(110), label = "vf")
+        val shape = RoundedCornerShape(w / 2)
+        val track = if (wide) Brush.verticalGradient(listOf(Color(0xFF3E5A63).copy(alpha = 0.62f), Color(0xFF263B42).copy(alpha = 0.82f)))
+        else Brush.verticalGradient(listOf(Color(0xFF58676F).copy(alpha = 0.90f), Color(0xFF424F57).copy(alpha = 0.94f)))
+        val fillH = if (f <= 0.004f) 0.dp else w + (h - w) * f
         Box(
-            Modifier.size(w, h).clip(shape)
-                .background(Color(0xFF262B33))
+            Modifier.size(w, h).clip(shape).background(track)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures(
                         onDragStart = { o -> change(1f - (o.y / size.height).coerceIn(0f, 1f)) },
@@ -306,10 +373,17 @@ object VolumePanel {
                     detectTapGestures { o -> change(1f - (o.y / size.height).coerceIn(0f, 1f)); done() }
                 }
         ) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(fillH).background(Color.White))
             Box(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(f)
-                    .background(accent)
-            )
+                Modifier.align(Alignment.BottomCenter).size(w)
+                    .then(if (onIcon != null) Modifier.pointerInput(Unit) { detectTapGestures { onIcon() } } else Modifier),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon, null, tint = if (f > 0.004f) Color(0xFF4B5258) else Color.White.copy(alpha = 0.78f),
+                    modifier = Modifier.size(w * 0.46f)
+                )
+            }
         }
     }
 }

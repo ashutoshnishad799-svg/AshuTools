@@ -11,7 +11,7 @@
     android:minWidth="180dp" android:minHeight="110dp"
     android:targetCellWidth="3" android:targetCellHeight="2"
     android:updatePeriodMillis="0"
-    android:initialLayout="@layout/w_tools" android:previewLayout="@layout/w_tools"
+    android:initialLayout="@layout/w_tools" android:previewImage="@drawable/w_prev_tools" android:previewLayout="@layout/w_tools"
     android:configure="com.ashu.ashutool.WidgetConfigActivity"
     android:widgetFeatures="reconfigurable"
     android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
