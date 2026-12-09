@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<!-- Weekday pill of the doodle clock, rotated by the layout -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="137.03dp" android:height="61.06dp"
+    android:viewportWidth="96.5" android:viewportHeight="43">
+    <path android:fillColor="#FFFFFFFF" android:fillType="nonZero" android:pathData="M22,9.25C39.5,9.25 57,9.25 74.5,9.25C81.27,9.25 86.75,14.73 86.75,21.5C86.75,28.27 81.27,33.75 74.5,33.75C57,33.75 39.5,33.75 22,33.75C15.23,33.75 9.75,28.27 9.75,21.5C9.75,14.73 15.23,9.25 22,9.25Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="nonZero" android:pathData="M82.3,34.57C83.56,34.39 80.97,35.13 82.59,34.67C83.02,34.54 83.39,34.13 83.76,33.9C84.21,33.61 84.75,33.49 85.15,33.13C87.77,30.77 89.58,27.45 90.21,24.02C90.29,23.56 90.49,22.89 90.36,22.44C89.79,20.47 90.79,24.02 90.14,22.12C89.85,22.13 89.68,21.93 89.38,22.14C89.05,22.38 88.48,26.37 88.17,27.15C87.19,29.61 85.56,31.62 83.69,33.45C83.27,33.86 82.72,34.17 82.3,34.57ZM88.83,32.56C90.7,30.96 91.94,28.35 92.55,25.93C92.72,25.24 93.36,23.88 92.94,23.23C92.79,23 92.62,23.09 92.45,22.95C92.29,23.1 92.12,23.02 91.98,23.27C91.74,23.67 91.34,26.59 91.16,27.35C90.98,28.09 90.23,30.03 89.86,30.68C89.5,31.34 89.08,31.89 88.83,32.56Z" />
+</vector>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<!-- Date circle of the doodle clock -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="59.64dp" android:height="59.64dp"
+    android:viewportWidth="42" android:viewportHeight="42">
+    <path android:fillColor="#FFFFFFFF" android:fillType="nonZero" android:pathData="M35.4,21C35.4,28.95 28.95,35.4 21,35.4C13.05,35.4 6.6,28.95 6.6,21C6.6,13.05 13.05,6.6 21,6.6C28.95,6.6 35.4,13.05 35.4,21Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="nonZero" android:pathData="M6.23,9.74C4.12,11.22 2.51,15.63 2.06,18.14C1.95,18.76 1.61,20.81 2.02,21.28C2.2,21.49 2.37,21.37 2.56,21.48C2.72,21.32 2.91,21.44 3.03,21.17C3.27,20.64 3.27,18.72 3.37,18C3.63,16.22 4.08,14.5 4.85,12.85C5.12,12.28 6.57,10.41 6.36,9.85C6.34,9.8 6.23,9.8 6.23,9.74ZM28.54,36.03C28.6,36.02 28.57,36.15 28.62,36.17C28.78,36.24 30,35.55 30.26,35.46C32.39,34.78 34.87,31.71 36.12,29.89C36.52,29.32 38.19,26.53 36.97,26.23C36.71,26.16 36.42,26.25 36.26,26.47C36.06,26.74 36.07,27.11 35.95,27.41C35.59,28.37 35.04,29.39 34.52,30.27C33.07,32.75 30.69,34.3 28.54,36.03ZM32.95,36.04C34.05,35.68 32.06,36.69 33.29,36.06C33.97,35.71 34.54,35.01 35.08,34.48C35.42,34.16 35.84,33.95 36.17,33.62C37.37,32.41 38.35,30.63 39.06,29.1C39.38,28.43 40.4,26.85 39.95,26.14C39.8,25.91 39.63,26 39.46,25.86C39.3,26.01 39.13,25.94 38.99,26.18C38.74,26.58 38.77,27.08 38.61,27.51C38.2,28.62 37.7,29.74 37.16,30.79C36.1,32.82 34.44,34.39 32.95,36.04Z" />
+</vector>

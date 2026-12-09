@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp" android:minHeight="250dp"
+    android:targetCellWidth="4" android:targetCellHeight="4"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/w_calendar" android:previewLayout="@layout/w_calendar"
+    android:configure="com.ashu.ashutool.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable"
+    android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"
+    android:description="@string/w_d_calendar" />

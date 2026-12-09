@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_bg" />
+    <ViewFlipper android:id="@+id/w_flip" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"
+        android:autoStart="true" android:flipInterval="3500" android:animateFirstView="false"
+        android:inAnimation="@anim/w_fade_in" android:outAnimation="@anim/w_fade_out">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g1" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g2" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g3" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g4" />
+    </ViewFlipper>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:padding="16dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="0dp">
+            <TextView android:id="@+id/w_n0" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="15sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"  android:layout_width="0dp" android:layout_weight="1" android:fontFamily="@font/inter_medium" />
+            <TextClock android:id="@+id/w_t0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="22sp" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
+            android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:fontFamily="@font/inter_medium" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp">
+            <TextView android:id="@+id/w_n1" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="15sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"  android:layout_width="0dp" android:layout_weight="1" android:fontFamily="@font/inter_medium" />
+            <TextClock android:id="@+id/w_t1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="22sp" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
+            android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:fontFamily="@font/inter_medium" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="10dp">
+            <TextView android:id="@+id/w_n2" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="15sp" android:maxLines="1" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"  android:layout_width="0dp" android:layout_weight="1" android:fontFamily="@font/inter_medium" />
+            <TextClock android:id="@+id/w_t2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="22sp" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
+            android:format12Hour="h:mm a" android:format24Hour="HH:mm" android:fontFamily="@font/inter_medium" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

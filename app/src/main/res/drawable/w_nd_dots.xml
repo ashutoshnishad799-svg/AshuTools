@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<!-- Colon of the doodle clock -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="8.52dp" android:height="22.44dp"
+    android:viewportWidth="6" android:viewportHeight="15.8">
+    <path android:fillColor="#FFFFFFFF" android:fillType="nonZero" android:pathData="M5.25,2.95C5.25,4.19 4.24,5.2 3,5.2C1.76,5.2 0.75,4.19 0.75,2.95C0.75,1.71 1.76,0.7 3,0.7C4.24,0.7 5.25,1.71 5.25,2.95ZM5.25,13.1C5.25,14.34 4.24,15.35 3,15.35C1.76,15.35 0.75,14.34 0.75,13.1C0.75,11.86 1.76,10.85 3,10.85C4.24,10.85 5.25,11.86 5.25,13.1Z" />
+</vector>

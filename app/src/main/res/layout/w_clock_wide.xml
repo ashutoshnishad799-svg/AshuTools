@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_bg" />
+    <ViewFlipper android:id="@+id/w_flip" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"
+        android:autoStart="true" android:flipInterval="3500" android:animateFirstView="false"
+        android:inAnimation="@anim/w_fade_in" android:outAnimation="@anim/w_fade_out">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g1" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g2" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g3" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g4" />
+    </ViewFlipper>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:padding="10dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+            <TextClock android:id="@+id/w_hh" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="62sp" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
+            android:format12Hour="h" android:format24Hour="HH" android:fontFamily="@font/anton_digits" />
+        </LinearLayout>
+        <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.3">
+                <AnalogClock android:id="@+id/w_a_010" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_bxw" android:hand_hour="@drawable/w_hh_w" android:hand_minute="@drawable/w_mh_w" android:hand_second="@drawable/w_sh" android:visibility="gone" />
+                <AnalogClock android:id="@+id/w_a_011" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_bxd" android:hand_hour="@drawable/w_hh_d" android:hand_minute="@drawable/w_mh_d" android:hand_second="@drawable/w_sh" android:visibility="gone" />
+                <AnalogClock android:id="@+id/w_a_000" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_bxw" android:hand_hour="@drawable/w_hh_w" android:hand_minute="@drawable/w_mh_w" android:visibility="gone" />
+                <AnalogClock android:id="@+id/w_a_001" android:layout_width="match_parent" android:layout_height="match_parent" android:dial="@drawable/w_dial_bxd" android:hand_hour="@drawable/w_hh_d" android:hand_minute="@drawable/w_mh_d" android:visibility="gone" />
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center">
+            <TextClock android:id="@+id/w_mm" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="62sp" android:shadowColor="#44000000" android:shadowDx="0" android:shadowDy="1" android:shadowRadius="3"
+            android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="@font/anton_digits" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

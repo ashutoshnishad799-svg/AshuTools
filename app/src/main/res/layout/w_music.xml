@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_bg" />
+    <ViewFlipper android:id="@+id/w_flip" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"
+        android:autoStart="true" android:flipInterval="3500" android:animateFirstView="false"
+        android:inAnimation="@anim/w_fade_in" android:outAnimation="@anim/w_fade_out">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g1" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g2" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g3" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g4" />
+    </ViewFlipper>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="center_vertical" android:padding="12dp">
+        <ImageView android:id="@+id/w_art" android:layout_width="92dp" android:layout_height="92dp" android:scaleType="centerCrop" android:src="@drawable/w_art_ph"
+            android:background="@drawable/w_art_bg" android:outlineProvider="background" android:clipToOutline="true" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false"
+                android:text="Midnight Dreams" android:textColor="#FFFFFFFF" android:textSize="16sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/inter_bold" />
+            <TextView android:id="@+id/w_artist" android:layout_width="match_parent" android:layout_height="wrap_content" android:includeFontPadding="false" android:layout_marginTop="2dp"
+                android:text="lofi • chill" android:textColor="#FFB8C4FF" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/inter_medium" />
+            <ProgressBar android:id="@+id/w_prog" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="8dp"
+                android:max="1000" android:progress="360" android:progressTint="#FFFFFFFF" android:progressBackgroundTint="#55FFFFFF" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="3dp">
+                <TextView android:id="@+id/w_t0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:text="01:24" android:textColor="#FFFFFFFF" android:textSize="10sp" />
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                <TextView android:id="@+id/w_t1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:text="03:56" android:textColor="#FFFFFFFF" android:textSize="10sp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:layout_marginTop="4dp">
+                <ImageView android:id="@+id/w_prev" android:layout_width="40dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_m_prev" android:tint="#FFFFFFFF" />
+                <ImageView android:id="@+id/w_play" android:layout_width="48dp" android:layout_height="34dp" android:padding="5dp" android:src="@drawable/ic_m_play" android:tint="#FFFFFFFF" />
+                <ImageView android:id="@+id/w_next" android:layout_width="40dp" android:layout_height="34dp" android:padding="6dp" android:src="@drawable/ic_m_next" android:tint="#FFFFFFFF" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

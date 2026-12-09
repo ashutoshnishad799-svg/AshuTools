@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="250dp" android:height="60dp" android:viewportWidth="250" android:viewportHeight="60"><path android:pathData="M24,2 h202 a22,22 0 0 1 22,22 v12 a22,22 0 0 1 -22,22 h-202 a22,22 0 0 1 -22,-22 v-12 a22,22 0 0 1 22,-22 z" android:fillColor="#F01A2027" /><path android:pathData="M24,2.5 h202 a21.5,21.5 0 0 1 21.5,21.5 v12 a21.5,21.5 0 0 1 -21.5,21.5 h-202 a21.5,21.5 0 0 1 -21.5,-21.5 v-12 a21.5,21.5 0 0 1 21.5,-21.5 z" android:fillColor="#00000000" android:strokeColor="#33FFFFFF" android:strokeWidth="1" android:strokeLineCap="round" android:strokeLineJoin="round" /><path android:pathData="M24,10 h26 a14,14 0 0 1 14,14 v12 a14,14 0 0 1 -14,14 h-26 a14,14 0 0 1 -14,-14 v-12 a14,14 0 0 1 14,-14 z" android:fillColor="#26FFFFFF" /><path android:pathData="M29,30 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0 z" android:fillColor="#FF6EA8FF" /><path android:pathData="M83,10 h26 a14,14 0 0 1 14,14 v12 a14,14 0 0 1 -14,14 h-26 a14,14 0 0 1 -14,-14 v-12 a14,14 0 0 1 14,-14 z" android:fillColor="#26FFFFFF" /><path android:pathData="M88,30 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0 z" android:fillColor="#FF34D399" /><path android:pathData="M142,10 h26 a14,14 0 0 1 14,14 v12 a14,14 0 0 1 -14,14 h-26 a14,14 0 0 1 -14,-14 v-12 a14,14 0 0 1 14,-14 z" android:fillColor="#26FFFFFF" /><path android:pathData="M147,30 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0 z" android:fillColor="#FFFBBF24" /><path android:pathData="M201,10 h26 a14,14 0 0 1 14,14 v12 a14,14 0 0 1 -14,14 h-26 a14,14 0 0 1 -14,-14 v-12 a14,14 0 0 1 14,-14 z" android:fillColor="#26FFFFFF" /><path android:pathData="M206,30 a8,8 0 1 0 16,0 a8,8 0 1 0 -16,0 z" android:fillColor="#FFF472B6" /></vector>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="false" android:clipToPadding="false">
+    <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_bg" />
+    <ViewFlipper android:id="@+id/w_flip" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"
+        android:autoStart="true" android:flipInterval="3500" android:animateFirstView="false"
+        android:inAnimation="@anim/w_fade_in" android:outAnimation="@anim/w_fade_out">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g1" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g2" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g3" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_g4" />
+    </ViewFlipper>
+    <!-- NeoGlass style doodle clock. The stage is a fixed 312.4 x 181.8 dp so every part keeps its place: 1 promo pixel = 1.42 dp. -->
+    <FrameLayout android:layout_width="312.4dp" android:layout_height="181.8dp" android:layout_gravity="center" android:layoutDirection="ltr" android:clipChildren="false" android:clipToPadding="false">
+        <ImageView android:id="@+id/w_nd_sticker" android:layout_width="71dp" android:layout_height="85.2dp" android:layout_marginStart="25.6dp" android:layout_marginTop="42.6dp" android:scaleType="fitXY" android:src="@drawable/w_nd_sticker" />
+        <TextClock android:id="@+id/w_hh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="64.2dp" android:layout_marginTop="5.3dp"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="100dp" android:format12Hour="hh" android:format24Hour="HH" android:fontFamily="@font/doodle_hour" />
+        <ImageView android:id="@+id/w_nd_dots" android:layout_width="8.5dp" android:layout_height="22.4dp" android:layout_marginStart="160.2dp" android:layout_marginTop="31.8dp" android:scaleType="fitXY" android:src="@drawable/w_nd_dots" />
+        <TextClock android:id="@+id/w_mm" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="166.7dp" android:layout_marginTop="44.2dp"
+            android:includeFontPadding="false" android:textColor="#FFFFFFFF" android:textSize="100dp" android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="@font/doodle_min" />
+        <TextClock android:id="@+id/w_month" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_marginEnd="18.5dp" android:layout_marginTop="3.1dp"
+            android:includeFontPadding="false" android:textColor="#99FFFFFF" android:textSize="32dp" android:textAllCaps="true" android:maxLines="1" android:format12Hour="MMMM" android:format24Hour="MMMM" android:fontFamily="@font/doodle_caps" />
+        <FrameLayout android:layout_width="59.6dp" android:layout_height="59.6dp" android:layout_marginStart="245.9dp" android:layout_marginTop="32.5dp" android:clipChildren="false">
+            <ImageView android:id="@+id/w_nd_circle" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_nd_circle" />
+            <TextClock android:id="@+id/w_day" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:includeFontPadding="false"
+                android:textColor="#FF2F63C9" android:textSize="26.6dp" android:format12Hour="d" android:format24Hour="d" android:fontFamily="@font/doodle_caps_b" />
+        </FrameLayout>
+        <FrameLayout android:layout_width="137dp" android:layout_height="61.1dp" android:layout_marginStart="6.7dp" android:layout_marginTop="110dp" android:rotation="-13.0" android:clipChildren="false">
+            <ImageView android:id="@+id/w_nd_pill" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/w_nd_pill" />
+            <TextClock android:id="@+id/w_dow" android:layout_width="96dp" android:layout_height="34dp" android:layout_gravity="center" android:gravity="center" android:includeFontPadding="false"
+                android:textColor="#FF2F63C9" android:textSize="28.5dp" android:textAllCaps="true" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12dp" android:autoSizeMaxTextSize="28.5dp" android:autoSizeStepGranularity="0.5dp"
+                android:format12Hour="EEEE" android:format24Hour="EEEE" android:fontFamily="@font/doodle_caps_b" />
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>

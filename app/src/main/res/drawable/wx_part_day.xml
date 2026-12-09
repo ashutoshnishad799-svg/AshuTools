@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ashutool - root toolkit for custom ROMs
+  Copyright (C) 2026 Ashutosh Nishad
+  Telegram: @ashutosh_07x (https://t.me/ashutosh_07x)
+
+  Free software under the GNU GPL v3.0 or later, with the attribution terms in NOTICE.
+  Keep this header and the author credit in every copy and modified version.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><group android:scaleX="0.5" android:scaleY="0.5" android:translateX="1" android:translateY="0.5"><path android:fillColor="#00000000" android:strokeColor="#FFFFE29A" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M8,12a4,4 0 1 0 8,0a4,4 0 1 0 -8,0" /><path android:fillColor="#00000000" android:strokeColor="#FFFFE29A" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M12,2.5v2.2 M12,19.3v2.2 M2.5,12h2.2 M19.3,12h2.2 M5.3,5.3l1.55,1.55 M17.15,17.15l1.55,1.55 M5.3,18.7l1.55,-1.55 M17.15,6.85l1.55,-1.55" /></group><group android:scaleX="0.82" android:scaleY="0.82" android:translateX="4" android:translateY="5"><path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M6.5,18.5H17.5A3.8,3.8 0 0 0 17.5,10.9A5.3,5.3 0 0 0 7.8,10.2A4.2,4.2 0 0 0 6.5,18.5Z" /></group></vector>
