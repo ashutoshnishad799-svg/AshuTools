@@ -130,7 +130,14 @@ object Health {
         var pct: Int? = null
         var src = ""
         if (Build.VERSION.SDK_INT >= 34) {
-            val soh = try { bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATE_OF_HEALTH) } catch (e: Exception) { Int.MIN_VALUE }
+            // Resolve this newer/optional property reflectively so the project also
+            // compiles against SDK stubs that do not expose the constant.
+            val soh = try {
+                val property = BatteryManager::class.java
+                    .getField("BATTERY_PROPERTY_STATE_OF_HEALTH")
+                    .getInt(null)
+                bm.getIntProperty(property)
+            } catch (e: Exception) { Int.MIN_VALUE }
             if (soh in 1..100) { pct = soh; src = "Reported by the battery" }
         }
         if (pct == null && full != null && design != null && design > 0) {
