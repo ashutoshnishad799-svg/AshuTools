@@ -47,6 +47,15 @@ class MonitorService : Service() {
     private var watcher: CallWatcher? = null
     private var screenRx: BroadcastReceiver? = null
     private val handler = Handler(Looper.getMainLooper())
+
+    /** The doodle clock is a picture. While the screen is on it is drawn again at every change of the minute. */
+    private val clockTick = object : Runnable {
+        override fun run() {
+            try { HomeWidgets.tickClock(applicationContext) } catch (_: Exception) {}
+            handler.postDelayed(this, 60_000L - System.currentTimeMillis() % 60_000L + 150L)
+        }
+    }
+
     /** Always the newest list. A game added on the Games page counts straight away. */
     private val games: Set<String> get() = GameMode.cached
     private var lastNotify = 0L
@@ -100,6 +109,7 @@ class MonitorService : Service() {
             // The notification listener only runs while a game needs it. Until then it stays switched off.
             CallNames.set(this, false)
             registerScreen()
+            if (Monitor.screenOn) handler.post(clockTick)
             Fg.listener = { onFg(it) }
             tryWatch()
             handler.post { syncListener() }
@@ -142,6 +152,7 @@ class MonitorService : Service() {
 
     override fun onDestroy() {
         instance = null
+        handler.removeCallbacks(clockTick)
         Fg.listener = null
         Fg.game = null
         scope?.cancel()
@@ -224,6 +235,7 @@ class MonitorService : Service() {
 
     private fun screenOff() {
         Monitor.screenOn = false
+        handler.removeCallbacks(clockTick)
         Session.screen(this, false)
         sidebar?.hide()
         hud?.hide()
@@ -240,6 +252,8 @@ class MonitorService : Service() {
 
     private fun screenOn() {
         Monitor.screenOn = true
+        handler.removeCallbacks(clockTick)
+        handler.post(clockTick)
         Session.screen(this, true)
         dozeJob?.cancel()
         Monitor.kick(this)

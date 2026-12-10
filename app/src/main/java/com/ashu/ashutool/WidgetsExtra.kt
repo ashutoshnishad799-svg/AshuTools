@@ -65,7 +65,22 @@ import java.net.URLEncoder
  */
 
 class GlassClockWidget : AshuWidget("glassclock")
-class DoodleClockWidget : AshuWidget("doodle")
+/** The doodle clock is a picture: it is drawn again when the widget is resized and when the date, the time or the time zone changes. */
+class DoodleClockWidget : AshuWidget("doodle") {
+    override fun onAppWidgetOptionsChanged(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        try { HomeWidgets.refreshOne(context, appWidgetId) } catch (_: Exception) {}
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        when (intent.action) {
+            Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+                try { HomeWidgets.refreshKind(context, "doodle") } catch (_: Exception) {}
+            }
+        }
+    }
+}
 class MusicWidget : AshuWidget("music")
 class TiltClockWidget : AshuWidget("tilt")
 class BatteryGlassWidget : AshuWidget("batteryglass")

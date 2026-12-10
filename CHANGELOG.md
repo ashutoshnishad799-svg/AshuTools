@@ -2,9 +2,12 @@
 
 ## 5.0.0 - fourth round (same version)
 - **Clock: doodle, redrawn in the NeoGlass style.** Brush-drawn digits, the "HAY / TODAY is" sticker with the smiley, the weekday in a
-  tilted pill, the month, and the date in a circle, with the colon as two dots. The digits, month, weekday and date are drawn by the
-  launcher with bundled brush fonts, so the time keeps running with nothing in the background. Light text gives the white digits and
-  pale pill of the picture, dark text gives the same design inverted. It is made for 4 x 2 cells.
+  tilted pill, the month, and the date in a circle, with the colon as two dots. A widget can not use the app's own fonts (the launcher
+  falls back to the system font), so the clock is drawn inside the app with the bundled brush fonts and shown as a picture, sized to the
+  widget: resize the widget to make the clock bigger or smaller. The monitor service draws it again at every change of the minute while
+  the screen is on, and it is also redrawn when the widget is resized and when the date, time or time zone changes. Light text gives the
+  white digits and pale pill of the picture, dark text gives the same design inverted. There is a little room between the words and
+  the digits, so nothing touches.
 - **Liquid style.** Settings, Appearance, Style: Frost, Glass or Liquid. Liquid is bright, clear glass over a colourful, softly blurred
   glow that drifts: the accent and its two neighbours, a glossy sheen in the corner of every card, a bright rim, and bars that show
   more of the blurred page behind them. It is always dark, like Glass.

@@ -260,42 +260,33 @@ object HomeWidgets {
         return v
     }
 
-    // Colours of the doodle clock: the blue inside the pale pill and circle, and the pale sky blue of the "HAY" sticker
-    private val DOODLE_BLUE = 0xFF2F63C9.toInt()
-    private val DOODLE_SKY = 0xFFB9E7FF.toInt()
-
-    /** Colours an image view and sets how opaque it is. The doodle drawables are drawn white, so the colour replaces it. */
-    private fun tintImage(v: RemoteViews, id: Int, color: Int, alpha: Float) {
-        v.setInt(id, "setColorFilter", color or 0xFF000000.toInt())
-        v.setInt(id, "setImageAlpha", (alpha * 255f).toInt().coerceIn(0, 255))
-    }
-
-    private fun withAlpha(color: Int, alpha: Float): Int =
-        ((alpha * 255f).toInt().coerceIn(0, 255) shl 24) or (color and 0x00FFFFFF)
-
     /**
-     * The hand-drawn doodle clock in the NeoGlass style: brush digits, a "HAY / TODAY is" sticker, the weekday in a tilted pill
-     * and the date in a circle. Digits, month, weekday and date are drawn by the launcher with the bundled brush fonts
-     * (doodle_hour, doodle_min, doodle_caps), so the time keeps running with nothing in the background.
-     * Light text gives the white digits and pale pill of the original design, dark text gives the same design inverted.
+     * The doodle clock in the NeoGlass style. A widget can not use the app's own fonts, so the clock is drawn by [DoodleArt]
+     * with the bundled brush fonts and shown as a picture, sized to the widget. The monitor service draws it again at every
+     * change of the minute while the screen is on. Resize the widget to make the clock bigger or smaller.
      */
     private fun doodleClock(ctx: Context, id: Int): RemoteViews {
         val v = RemoteViews(ctx.packageName, R.layout.w_clock_doodle)
-        val look = skin(ctx, v, id, intArrayOf(R.id.w_hh, R.id.w_mm))
-        val fg = look.fg
-        val lightInk = android.graphics.Color.luminance(fg) > 0.5f
-        val ink = if (lightInk) DOODLE_BLUE else WHITE
-        v.setTextColor(R.id.w_month, withAlpha(fg, 0.6f))
-        v.setTextColor(R.id.w_day, ink)
-        v.setTextColor(R.id.w_dow, ink)
-        tintImage(v, R.id.w_nd_dots, fg, 1f)
-        tintImage(v, R.id.w_nd_sticker, if (lightInk) DOODLE_SKY else fg, if (lightInk) 0.92f else 0.85f)
-        tintImage(v, R.id.w_nd_pill, fg, 0.65f)
-        tintImage(v, R.id.w_nd_circle, fg, 0.65f)
-        setFmt(v, R.id.w_hh, if (h24(ctx)) "HH" else "hh")
+        val look = skin(ctx, v, id, IntArray(0))
+        val o = try { AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id) } catch (_: Exception) { null }
+        val land = ctx.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        val wDp = (if (land) o?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) else o?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)) ?: 0
+        val hDp = (if (land) o?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) else o?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)) ?: 0
+        val density = ctx.resources.displayMetrics.density
+        val w = (if (wDp > 0) wDp else 300) * density
+        val h = (if (hDp > 0) hDp else 170) * density
+        // Keep the picture light. The launcher scales it up to the widget.
+        val k = minOf(1f, 900f / maxOf(w, h))
+        val userScale = minOf(1f, LockStore.int(ctx, "w_scale", 100).coerceIn(70, 150) / 100f)
+        val bmp = DoodleArt.render(ctx, (w * k).toInt(), (h * k).toInt(), look.fg, h24(ctx), userScale)
+        v.setImageViewBitmap(R.id.w_nd_art, bmp)
+        v.setOnClickPendingIntent(R.id.w_nd_art, clockPi(ctx))
         v.setOnClickPendingIntent(R.id.w_bg, clockPi(ctx))
         return v
     }
+
+    /** The doodle clock is a picture, so the monitor service asks for a new one at every change of the minute. */
+    fun tickClock(ctx: Context) = push(ctx, listOf("doodle"))
 
     private fun tiltClock(ctx: Context, id: Int): RemoteViews {
         val v = RemoteViews(ctx.packageName, R.layout.w_clock_tilt)
